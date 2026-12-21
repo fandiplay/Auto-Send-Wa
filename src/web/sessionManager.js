@@ -15,13 +15,18 @@ const { useEncryptedAuthState } = require('./encryptedAuthState');
 
 const ROOT = path.resolve(process.env.WA_SESSIONS_DIR || './data/wa-sessions');
 const MAX_RECONNECT_DELAY = 60_000;
-const MAX_SESSIONS = Math.max(1, Number(process.env.WA_MAX_SESSIONS || 25));
+const configuredMaxSessions = Number(process.env.WA_MAX_SESSIONS || 25);
+const MAX_SESSIONS = Number.isInteger(configuredMaxSessions) && configuredMaxSessions > 0 ? configuredMaxSessions : 25;
 const logger = pino({ level: 'silent' });
 
 function normalizePhoneNumber(input) {
-    let digits = String(input || '').replace(/\D/g, '');
+    const raw = String(input || '').trim();
+    if (!raw || !/^[+0-9\\s()-]+$/.test(raw)) {
+        throw new Error('Nomor hanya boleh berisi angka dan pemisah nomor telepon.');
+    }
+    let digits = raw.replace(/\\D/g, '');
     if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-    if (!/^\d{7,15}$/.test(digits) || digits.startsWith('0')) {
+    if (!/^[1-9]\\d{6,14}$/.test(digits)) {
         throw new Error('Nomor harus menggunakan format internasional, contoh 628123456789.');
     }
     return digits;
