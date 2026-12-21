@@ -267,6 +267,10 @@ class SessionManager {
         await fs.mkdir(ROOT, { recursive: true, mode: 0o700 });
         const entries = await fs.readdir(ROOT, { withFileTypes: true });
         for (const entry of entries) {
+            if (this.sessions.size >= MAX_SESSIONS) {
+                console.warn('[RESTORE SESSION] Batas sesi aktif tercapai; sesi sisanya tidak dimuat.');
+                break;
+            }
             if (!entry.isDirectory() || !/^[a-f0-9]{64}$/.test(entry.name)) continue;
             try {
                 const { state } = await useEncryptedAuthState(this.folder(entry.name));
