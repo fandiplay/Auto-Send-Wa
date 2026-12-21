@@ -15,6 +15,7 @@ const { useEncryptedAuthState } = require('./encryptedAuthState');
 
 const ROOT = path.resolve(process.env.WA_SESSIONS_DIR || './data/wa-sessions');
 const MAX_RECONNECT_DELAY = 60_000;
+const MAX_SESSIONS = Math.max(1, Number(process.env.WA_MAX_SESSIONS || 25));
 const logger = pino({ level: 'silent' });
 
 function normalizePhoneNumber(input) {
@@ -49,9 +50,13 @@ class SessionManager {
     async startPairing(ownerId, phoneInput) {
         const phone = normalizePhoneNumber(phoneInput);
         const current = this.sessions.get(ownerId);
-        if (current && ['connecting', 'waiting_pairing', 'connected'].includes(current.status)) {
+        if (current && ['connecting', 'waiting_pairing', 'connected', 'reconnecting'].includes(current.status)) {
             throw new Error('Sesi WhatsApp sedang aktif. Putuskan sesi lama terlebih dahulu.');
         }
+        if (current?.reconnectTimer) clearTimeout(current.reconnectTimer);
+        if (current?.sock) this.cleanupSocket(current.sock);
+        if (current) this.sessions.delete(ownerId);
+        if (this.sessions.size >= MAX_SESSIONS) throw new Error('Kapasitas sesi bot sedang penuh. Coba lagi nanti.');
         const session = {
             ownerId, phone, status: 'connecting', pairingCode: null, connectedAt: null,
             lastError: null, sock: null, reconnectTimer: null, attempts: 0, generation: 0,
@@ -177,28 +182,33 @@ class SessionManager {
                     const result = inspectPairingNotification(node, session.pairingRef);
                     if (!result.ok) console.warn('[PAIRING]', result.problems.join(', '));
                 });
-                try {
-                    const result = await requestConfirmedPairingCode(sock, session.phone, { qrGate });
-                    if (generation === session.generation) {
-                        session.pairingRef = result.pairingRef;
-                        session.pairingCode = result.pairingCode;
-                        session.status = 'waiting_pairing';
-                    }
-                } catch (error) {
-                    if (generation === session.generation) {
-                        session.status = 'disconnected';
-                        session.lastError = error.code || 'Pairing gagal dikonfirmasi WhatsApp.';
-                        this.cleanupSocket(sock);
-                        if (session.sock === sock) session.sock = null;
-                    }
-                } finally {
-                    qrGate.dispose();
-                }
+                this.requestPairingCode(session, sock, qrGate, generation)
+                    .catch((error) => console.error('[PAIRING]', error.message));
             } else {
                 qrGate.dispose();
             }
         } finally {
             session.pairingInProgress = false;
+        }
+    }
+
+    async requestPairingCode(session, sock, qrGate, generation) {
+        try {
+            const result = await requestConfirmedPairingCode(sock, session.phone, { qrGate });
+            if (generation === session.generation && session.sock === sock) {
+                session.pairingRef = result.pairingRef;
+                session.pairingCode = result.pairingCode;
+                session.status = 'waiting_pairing';
+            }
+        } catch (error) {
+            if (generation === session.generation && session.sock === sock) {
+                session.status = 'disconnected';
+                session.lastError = error.code || 'Pairing gagal dikonfirmasi WhatsApp.';
+                this.cleanupSocket(sock);
+                session.sock = null;
+            }
+        } finally {
+            qrGate.dispose();
         }
     }
 
@@ -215,7 +225,7 @@ class SessionManager {
         const delay = override ?? Math.min(3000 * session.attempts, MAX_RECONNECT_DELAY);
         session.reconnectTimer = setTimeout(() => {
             session.reconnectTimer = null;
-            this.connect(session, false).catch((error) => this.fail(session, error));
+            this.connect(session, session.requiresPairing).catch((error) => this.fail(session, error));
         }, delay);
     }
 
