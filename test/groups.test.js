@@ -196,7 +196,8 @@ class FakeElement {
         const found = [];
         const walk = (node) => {
             for (const child of node.children) {
-                if (child.tagName === 'INPUT' && child.type === 'checkbox'
+                if (selector === '.group-option' && child.className === 'group-option') found.push(child);
+                else if (selector.startsWith('input') && child.tagName === 'INPUT' && child.type === 'checkbox'
                     && (!selector.includes(':checked') || child.checked)) found.push(child);
                 walk(child);
             }
@@ -210,7 +211,8 @@ function loadDashboard({ groupsResponse }) {
     const ids = [
         'pair-form', 'phone', 'pair-button', 'disconnect-button', 'status-text',
         'status-dot', 'pair-code', 'code-value', 'error', 'group-list',
-        'group-count', 'refresh-groups', 'auto-message', 'auto-interval',
+        'group-count', 'group-search', 'group-search-empty', 'refresh-groups',
+        'auto-message', 'auto-interval',
         'auto-status', 'auto-history', 'save-auto', 'start-auto',
         'pause-auto', 'stop-auto', 'builtin-list', 'custom-list',
         'commands-status', 'custom-trigger', 'custom-description',
@@ -271,6 +273,37 @@ test('frontend: connected status auto-loads groups, max 5 selectable, refresh re
     await flush();
     assert.equal(calls.filter((url) => url === '/api/groups').length, 2, 'refresh button refetches groups');
     assert.equal(elements['refresh-groups'].disabled, false);
+});
+
+test('frontend: group search filters by name and keeps hidden selections', async () => {
+    const groups = [
+        { id: '1@g.us', name: 'Keluarga Besar', participants: 10 },
+        { id: '2@g.us', name: 'Kantor Pusat', participants: 20 },
+        { id: '3@g.us', name: 'keluarga kecil', participants: 4 },
+    ];
+    const { elements } = loadDashboard({
+        groupsResponse: (respond) => respond(true, { groups }),
+    });
+    await flush();
+
+    const checkboxes = elements['group-list'].querySelectorAll('input[type="checkbox"]');
+    checkboxes[1].checked = true;
+    await checkboxes[1].dispatch('change');
+
+    elements['group-search'].value = 'KELUARGA';
+    await elements['group-search'].dispatch('input');
+    const options = elements['group-list'].querySelectorAll('.group-option');
+    assert.deepEqual(options.map((option) => option.style.display), ['', 'none', '']);
+    assert.match(elements['group-count'].textContent, /2 dari 3 grup tampil, 1 dipilih/);
+    assert.equal(
+        elements['group-list'].querySelectorAll('input[type="checkbox"]:checked').length,
+        1,
+        'selected group stays selected while hidden by the filter',
+    );
+
+    elements['group-search'].value = 'tidak-ada';
+    await elements['group-search'].dispatch('input');
+    assert.equal(elements['group-search-empty'].style.display, 'block');
 });
 
 test('frontend: API error is shown verbatim instead of the placeholder', async () => {

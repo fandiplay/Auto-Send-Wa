@@ -18,6 +18,8 @@ const codeValue = document.getElementById('code-value');
 const errorBox = document.getElementById('error');
 const groupList = document.getElementById('group-list');
 const groupCount = document.getElementById('group-count');
+const groupSearch = document.getElementById('group-search');
+const groupSearchEmpty = document.getElementById('group-search-empty');
 const refreshGroupsButton = document.getElementById('refresh-groups');
 const autoMessage = document.getElementById('auto-message');
 const autoInterval = document.getElementById('auto-interval');
@@ -135,17 +137,40 @@ disconnectButton.addEventListener('click', async () => {
 function selectedGroupIds() {
     return [...groupList.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value);
 }
+let totalGroups = 0;
+function filterGroups() {
+    const query = (groupSearch?.value || '').trim().toLowerCase();
+    let visible = 0;
+    for (const option of groupList.querySelectorAll('.group-option')) {
+        const match = !query || (option.dataset?.name || '').includes(query);
+        option.style.display = match ? '' : 'none';
+        if (match) visible += 1;
+    }
+    if (groupSearchEmpty) {
+        groupSearchEmpty.style.display = totalGroups && query && !visible ? 'block' : 'none';
+    }
+    if (groupCount && totalGroups) {
+        const selected = selectedGroupIds().length;
+        groupCount.textContent = query
+            ? '(' + visible + ' dari ' + totalGroups + ' grup tampil, ' + selected + ' dipilih, maks. 5)'
+            : '(' + totalGroups + ' grup ditemukan, ' + selected + ' dipilih, maks. 5)';
+    }
+}
+groupSearch?.addEventListener('input', filterGroups);
 function renderGroups(groups) {
     const selected = new Set(selectedGroupIds().length ? selectedGroupIds() : selectedGroups);
+    totalGroups = groups.length;
     groupList.replaceChildren();
-    if (groupCount) groupCount.textContent = '(' + groups.length + ' grup ditemukan, maks. 5 dipilih)';
     if (!groups.length) {
+        if (groupCount) groupCount.textContent = '(0 grup ditemukan, maks. 5 dipilih)';
         groupList.textContent = 'Grup belum ditemukan. Akun WhatsApp ini belum tergabung dalam grup mana pun.';
         return;
     }
     for (const group of groups) {
         const label = document.createElement('label');
         label.className = 'group-option';
+        label.dataset = label.dataset || {};
+        label.dataset.name = group.name.toLowerCase();
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.value = group.id;
@@ -159,12 +184,14 @@ function renderGroups(groups) {
                 if (checkbox.checked) selectedGroups.add(group.id);
                 else selectedGroups.delete(group.id);
             }
+            filterGroups();
         });
         const name = document.createElement('span');
         name.textContent = group.name + ' (' + group.participants + ' anggota)';
         label.append(checkbox, name);
         groupList.append(label);
     }
+    filterGroups();
 }
 async function loadGroups(force = false) {
     if (groupsLoading) return;

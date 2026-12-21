@@ -147,11 +147,12 @@ ol li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;heigh
 label{display:block;margin:0 0 8px;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ac2)}
 label .muted{font-weight:600;letter-spacing:0;text-transform:none}
 .field{margin-top:16px}
-input[type=text],input[type=tel],textarea,select{display:block;width:100%;min-height:52px;padding:12px 16px;
+input[type=text],input[type=tel],input[type=search],textarea,select{display:block;width:100%;min-height:52px;padding:12px 16px;
   font:inherit;font-size:16px;color:var(--ink);background:var(--well);border:2px solid var(--line);border-radius:14px;outline:0;
   transition:border-color .2s,box-shadow .2s}
 input[type=tel]{font-size:18px;font-weight:600;letter-spacing:.04em}
-input[type=text]:focus,input[type=tel]:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 4px var(--ac-soft)}
+input[type=text]:focus,input[type=tel]:focus,input[type=search]:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 4px var(--ac-soft)}
+#group-search{margin:0 0 10px}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 ::placeholder{color:#62737C}
 
@@ -308,9 +309,11 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none;box-sh
     <h2>Auto Send — Pesan Terjadwal</h2>
     <p class="hint">Pilih maksimal 5 grup yang memang bersedia menerima pesan otomatis. Pesan dikirim ke grup terpilih, lalu siklus diulang sesuai jeda.</p>
     <div class="field">
-      <label>Grup WhatsApp <span class="muted" id="group-count">(maks. 5)</span></label>
+      <label for="group-search">Grup WhatsApp <span class="muted" id="group-count">(maks. 5)</span></label>
+      <input type="search" id="group-search" placeholder="Cari nama grup…" autocomplete="off" enterkeyhint="search">
       <div class="actions inline"><button class="secondary small-btn" id="refresh-groups" type="button">Muat ulang grup</button></div>
       <div id="group-list" class="group-list" aria-live="polite"><span class="muted">Hubungkan WhatsApp untuk memuat grup.</span></div>
+      <p class="hint" id="group-search-empty" style="display:none">Tidak ada grup yang cocok dengan pencarian itu.</p>
     </div>
     <div class="field"><label for="auto-message">Pesan teks</label><textarea id="auto-message" maxlength="4000" placeholder="Tulis pesan yang akan dikirim..."></textarea></div>
     <div class="field">
