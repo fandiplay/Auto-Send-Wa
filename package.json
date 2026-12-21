@@ -4,12 +4,12 @@
   "description": "Multi-session WhatsApp bot with web pairing dashboard",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node --env-file-if-exists=.env index.js",
     "cli": "node cli.js",
     "test": "node --test test/web.test.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12.0"
   },
   "keywords": [
     "whatsapp",
