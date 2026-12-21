@@ -7,6 +7,22 @@ if (typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('login') === 'success') {
     window.location.replace('/');
 }
+// Separate pages: only one section visible at a time, chosen by hash.
+function showPage() {
+    const name = ['pairing', 'auto-send', 'admin'].includes(location.hash.slice(1))
+        ? location.hash.slice(1) : 'pairing';
+    document.querySelectorAll('.page').forEach((page) => {
+        page.classList.toggle('active', page.id === 'page-' + name);
+    });
+    document.querySelectorAll('nav a[data-page]').forEach((link) => {
+        link.classList.toggle('active', link.dataset.page === name);
+    });
+}
+if (typeof window !== 'undefined' && document.querySelectorAll) {
+    window.addEventListener('hashchange', showPage);
+    showPage();
+}
+
 const form = document.getElementById('pair-form');
 const phone = document.getElementById('phone');
 const pairButton = document.getElementById('pair-button');
