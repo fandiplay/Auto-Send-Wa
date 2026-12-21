@@ -3,6 +3,10 @@ auth_session/
 auth_info_baileys/
 data/wa-sessions/
 data/wa-autosend/
+data/wa-commands/
+data/*.db
+data/*.db-shm
+data/*.db-wal
 .env
 .env.*
 *.tmp

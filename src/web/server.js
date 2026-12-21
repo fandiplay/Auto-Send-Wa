@@ -4,11 +4,13 @@ const path = require('path');
 const { SessionManager, normalizePhoneNumber } = require('./sessionManager');
 const { AutoSendScheduler } = require('./autoSendScheduler');
 const { CommandSettingsStore } = require('./commandSettings');
+const { BotDatabase, migrateLegacyJson } = require('./database');
 
 const app = express();
-const commandSettings = new CommandSettingsStore();
+const database = new BotDatabase();
+const commandSettings = new CommandSettingsStore(database);
 const manager = new SessionManager({ commandSettings });
-const scheduler = new AutoSendScheduler(manager);
+const scheduler = new AutoSendScheduler(manager, { database });
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE = 'wa_owner';
 const OWNER_TTL = 180 * 24 * 60 * 60 * 1000;
@@ -194,6 +196,7 @@ app.use(express.static(path.resolve(__dirname, '../../public'), {
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
 async function startServer() {
+    await migrateLegacyJson(database);
     await manager.restoreSessions();
     await scheduler.restore();
     const server = app.listen(PORT, '0.0.0.0', () => {
@@ -212,4 +215,4 @@ async function startServer() {
     return server;
 }
 
-module.exports = { app, startServer, manager, scheduler, commandSettings };
+module.exports = { app, startServer, manager, scheduler, commandSettings, database };

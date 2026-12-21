@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 
-process.env.WA_AUTOSEND_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-groups-test-'));
+process.env.WA_DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-db-groups-test-')), 'bot.db');
 process.env.WA_SESSIONS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-sessions-test-'));
 process.env.WA_SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 process.env.NODE_ENV = 'production';

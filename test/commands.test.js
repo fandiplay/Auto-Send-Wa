@@ -5,12 +5,13 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 
-process.env.WA_COMMANDS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-commands-test-'));
-process.env.WA_AUTOSEND_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-autosend-cmd-test-'));
+process.env.WA_DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-db-cmd-test-')), 'bot.db');
 process.env.WA_SESSIONS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-sessions-cmd-test-'));
 process.env.WA_SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
 
 const { CommandSettingsStore } = require('../src/web/commandSettings');
+const { BotDatabase, migrateLegacyJson } = require('../src/web/database');
+const { AutoSendScheduler } = require('../src/web/autoSendScheduler');
 const commandHandler = require('../src/commands');
 const { app } = require('../src/web/server');
 
@@ -18,7 +19,8 @@ const ownerA = 'a'.repeat(64);
 const ownerB = 'b'.repeat(64);
 
 function tempStore() {
-    return new CommandSettingsStore(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-cmd-store-')));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-cmd-store-'));
+    return new CommandSettingsStore(new BotDatabase(path.join(dir, 'bot.db')));
 }
 
 function fakeSock() {
@@ -133,9 +135,9 @@ test('validation: bad trigger, reserved name, duplicate, empty output rejected',
     await assert.rejects(store.updateBuiltins(ownerA, { tidakada: true }), /tidak dikenal/);
 });
 
-test('isolation: owners have separate filters and custom commands, persisted to disk', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-cmd-iso-'));
-    const store = new CommandSettingsStore(root);
+test('isolation: owners have separate filters and custom commands, persisted in SQLite', async () => {
+    const dbPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-cmd-iso-')), 'bot.db');
+    const store = new CommandSettingsStore(new BotDatabase(dbPath));
     await store.updateBuiltins(ownerA, { menu: false });
     await store.createCustom(ownerA, { trigger: '!rahasia', output: 'punya A' });
 
@@ -146,11 +148,55 @@ test('isolation: owners have separate filters and custom commands, persisted to 
     const sock = fakeSock();
     assert.equal(await commandHandler.handle(sock, fakeMsg('!rahasia'), { settings: settingsB }), false);
 
-    // Fresh store instance over the same directory sees owner A's settings.
-    const reloaded = new CommandSettingsStore(root);
+    // Fresh store instance over the same database file sees owner A's settings.
+    const reloaded = new CommandSettingsStore(new BotDatabase(dbPath));
     const settingsA = await reloaded.settingsFor(ownerA);
     assert.equal(settingsA.builtins.menu, false);
     assert.equal(settingsA.custom[0].trigger, '!rahasia');
+});
+
+test('migration: legacy JSON commands and auto-send jobs import into SQLite once', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-legacy-'));
+    const commandsDir = path.join(root, 'wa-commands');
+    const autoSendDir = path.join(root, 'wa-autosend');
+    fs.mkdirSync(commandsDir, { recursive: true });
+    fs.mkdirSync(autoSendDir, { recursive: true });
+    fs.writeFileSync(path.join(commandsDir, ownerA + '.json'), JSON.stringify({
+        builtins: { sticker: false },
+        custom: [{ id: 'legacy-1', trigger: '!produk', description: 'List produk', output: 'Produk lama', enabled: true }],
+    }));
+    fs.writeFileSync(path.join(autoSendDir, ownerA + '.json'), JSON.stringify({
+        ownerId: ownerA, groupIds: ['111@g.us'], text: 'Halo grup', intervalMs: 3600000,
+        status: 'running', createdAt: '2026-12-20T00:00:00.000Z', lastSentAt: null,
+        nextRunAt: '2026-12-21T00:00:00.000Z',
+        history: [{ groupId: '111@g.us', status: 'sent', at: '2026-12-20T01:00:00.000Z' }],
+    }));
+
+    const database = new BotDatabase(path.join(root, 'bot.db'));
+    const result = await migrateLegacyJson(database, { commandsDir, autoSendDir });
+    assert.deepEqual(result, { migrated: true, commands: 1, jobs: 1 });
+
+    const store = new CommandSettingsStore(database);
+    const settings = await store.settingsFor(ownerA);
+    assert.equal(settings.builtins.sticker, false);
+    assert.equal(settings.custom[0].trigger, '!produk');
+    assert.equal(settings.custom[0].output, 'Produk lama');
+
+    const scheduler = new AutoSendScheduler({ sessions: new Map() }, { database });
+    await scheduler.restore();
+    const job = scheduler.jobs.get(ownerA);
+    assert.equal(job.status, 'paused', 'restored jobs never resume sending on their own');
+    assert.equal(job.text, 'Halo grup');
+    assert.equal(job.history.length, 1);
+
+    // Deleting the imported command must stick: a second migration run is
+    // a no-op and cannot resurrect it from the legacy JSON backup.
+    await store.deleteCustom(ownerA, 'legacy-1');
+    const again = await migrateLegacyJson(database, { commandsDir, autoSendDir });
+    assert.equal(again.migrated, false);
+    const reloaded = new CommandSettingsStore(database);
+    assert.deepEqual((await reloaded.settingsFor(ownerA)).custom, []);
+    database.close();
 });
 
 test('HTTP: command settings CRUD is scoped to the cookie owner', async (t) => {

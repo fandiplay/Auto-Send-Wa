@@ -1,7 +1,3 @@
-const fs = require('fs/promises');
-const path = require('path');
-
-const ROOT = path.resolve(process.env.WA_AUTOSEND_DIR || './data/wa-autosend');
 const MIN_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_GROUPS = 5;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -19,6 +15,7 @@ class GroupListError extends Error {
 class AutoSendScheduler {
     constructor(manager, options = {}) {
         this.manager = manager;
+        this.database = options.database || null;
         this.jobs = new Map();
         this.timers = new Map();
         this.cycles = new Map();
@@ -26,19 +23,69 @@ class AutoSendScheduler {
         this.groupFetchTimeoutMs = options.groupFetchTimeoutMs || DEFAULT_GROUP_FETCH_TIMEOUT_MS;
     }
 
-    file(ownerId) { return path.join(ROOT, ownerId + '.json'); }
+    requireDatabase() {
+        if (!this.database?.db) throw new Error('AutoSendScheduler membutuhkan BotDatabase.');
+        return this.database;
+    }
+
+    rowToJob(row) {
+        const history = this.database.db.prepare(
+            'SELECT group_id, status, error, at FROM auto_send_history WHERE owner_id = ? ORDER BY id',
+        ).all(row.owner_id).map((item) => ({
+            groupId: item.group_id,
+            status: item.status,
+            ...(item.error ? { error: item.error } : {}),
+            at: item.at,
+        }));
+        return {
+            ownerId: row.owner_id,
+            groupIds: JSON.parse(row.group_ids),
+            text: row.text,
+            intervalMs: row.interval_ms,
+            status: row.status,
+            createdAt: row.created_at,
+            lastSentAt: row.last_sent_at,
+            nextRunAt: row.next_run_at,
+            history,
+        };
+    }
 
     async read(ownerId) {
-        try { return JSON.parse(await fs.readFile(this.file(ownerId), 'utf8')); }
-        catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+        const database = this.requireDatabase();
+        const row = database.db.prepare(
+            'SELECT * FROM auto_send_jobs WHERE owner_id = ?',
+        ).get(ownerId);
+        return row ? this.rowToJob(row) : null;
     }
 
     async write(job) {
-        await fs.mkdir(ROOT, { recursive: true, mode: 0o700 });
-        const target = this.file(job.ownerId);
-        const temp = target + '.' + process.pid + '.tmp';
-        await fs.writeFile(temp, JSON.stringify(job, null, 2), { mode: 0o600 });
-        await fs.rename(temp, target);
+        const database = this.requireDatabase();
+        database.ensureOwner(job.ownerId);
+        database.transaction(() => {
+            database.db.prepare(`
+                INSERT INTO auto_send_jobs
+                    (owner_id, group_ids, text, interval_ms, status, created_at, last_sent_at, next_run_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(owner_id) DO UPDATE SET
+                    group_ids = excluded.group_ids,
+                    text = excluded.text,
+                    interval_ms = excluded.interval_ms,
+                    status = excluded.status,
+                    last_sent_at = excluded.last_sent_at,
+                    next_run_at = excluded.next_run_at
+            `).run(
+                job.ownerId, JSON.stringify(job.groupIds), job.text, job.intervalMs,
+                job.status, job.createdAt, job.lastSentAt, job.nextRunAt,
+            );
+            database.db.prepare('DELETE FROM auto_send_history WHERE owner_id = ?').run(job.ownerId);
+            const insertHistory = database.db.prepare(`
+                INSERT INTO auto_send_history (owner_id, group_id, status, error, at)
+                VALUES (?, ?, ?, ?, ?)
+            `);
+            for (const item of job.history.slice(-100)) {
+                insertHistory.run(job.ownerId, item.groupId, item.status, item.error || null, item.at);
+            }
+        });
     }
 
     async listGroups(ownerId) {
@@ -162,19 +209,18 @@ class AutoSendScheduler {
     }
 
     async restore() {
-        await fs.mkdir(ROOT, { recursive: true, mode: 0o700 });
-        const entries = await fs.readdir(ROOT, { withFileTypes: true });
-        for (const entry of entries) {
-            if (!entry.isFile() || !/^[a-f0-9]{64}\.json$/.test(entry.name)) continue;
+        const database = this.requireDatabase();
+        const rows = database.db.prepare('SELECT * FROM auto_send_jobs').all();
+        for (const row of rows) {
             try {
-                const job = JSON.parse(await fs.readFile(path.join(ROOT, entry.name), 'utf8'));
-                if (job && job.ownerId === entry.name.slice(0, -5) && Array.isArray(job.groupIds)) {
-                    job.status = 'paused';
-                    job.nextRunAt = null;
-                    this.jobs.set(job.ownerId, job);
-                    await this.write(job);
-                }
-            } catch (error) { console.error('[AUTO SEND RESTORE]', entry.name, error.message); }
+                const job = this.rowToJob(row);
+                // Jobs always come back paused after a restart so sending
+                // never resumes without the admin pressing Start again.
+                job.status = 'paused';
+                job.nextRunAt = null;
+                this.jobs.set(job.ownerId, job);
+                await this.write(job);
+            } catch (error) { console.error('[AUTO SEND RESTORE]', row.owner_id, error.message); }
         }
     }
 

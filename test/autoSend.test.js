@@ -8,9 +8,11 @@ let tempDir;
 let scheduler;
 test('auto-send limits selections and enforces a five-minute minimum', async (t) => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'wa-autosend-test-'));
-    process.env.WA_AUTOSEND_DIR = tempDir;
     const { AutoSendScheduler } = require('../src/web/autoSendScheduler');
-    scheduler = new AutoSendScheduler({ sessions: new Map() });
+    const { BotDatabase } = require('../src/web/database');
+    const database = new BotDatabase(path.join(tempDir, 'bot.db'));
+    t.after(() => database.close());
+    scheduler = new AutoSendScheduler({ sessions: new Map() }, { database });
     scheduler.listGroups = async () => Array.from({ length: 6 }, (_, index) => ({
         id: 'group' + index + '@g.us', name: 'Group ' + index, participants: 10,
     }));
