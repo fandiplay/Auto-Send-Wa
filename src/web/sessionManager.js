@@ -7,7 +7,6 @@ const {
     fetchLatestWaWebVersion,
     Browsers,
 } = require('@whiskeysockets/baileys');
-const { tiktokPlugin } = require('../plugins/tiktok');
 const commandHandler = require('../commands');
 const { createRevisionGuard, isClientRevisionRejected, planConnectionStart } = require('../baileysVersion');
 const { createQrGate, inspectPairingNotification, requestConfirmedPairingCode } = require('../baileysPairing');
@@ -178,9 +177,9 @@ class SessionManager {
                             await sock.sendMessage(remoteJid, { text: 'pong 🏓' }, { quoted: msg });
                         } else if (['halo', 'hai', 'hi'].includes(rawMessage.toLowerCase()) && settings?.builtins?.halo !== false) {
                             await sock.sendMessage(remoteJid, { text: 'Halo! Ketik *!menu* untuk melihat daftar perintah.' }, { quoted: msg });
-                        } else {
-                            await tiktokPlugin(sock, msg, remoteJid, rawMessage);
                         }
+                        // Bare TikTok links are ordinary chat, not commands:
+                        // downloading requires the !tiktok prefix.
                     } catch (error) {
                         console.error('[WA MESSAGE]', error.message);
                     }

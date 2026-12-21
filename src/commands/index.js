@@ -8,6 +8,7 @@ const commandModules = [
     require('./reply'),
     require('./sticker'),
     require('./saudio'),
+    require('./tiktok'),
     ...require('./moderation'),
 ];
 

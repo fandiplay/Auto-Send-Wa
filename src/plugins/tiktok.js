@@ -1,13 +1,26 @@
 const { ssstik } = require("../lib/ssstik");
 
-async function tiktokPlugin(sock, msg, remoteJid, textMessage) {
-    if (!textMessage.includes('tiktok.com')) return false;
+function extractTikTokUrl(text) {
+    const match = String(text || '').match(/https?:\/\/[^\s]*tiktok\.com[^\s]*/i);
+    return match ? match[0] : null;
+}
 
-    console.log(`\n[📥] MENERIMA LINK TIKTOK: ${textMessage} dari ${remoteJid}`);
+// Only ever called from the prefixed !tiktok command. A bare TikTok link
+// in ordinary chat must never be treated as a command.
+async function tiktokPlugin(sock, msg, remoteJid, textMessage) {
+    const url = extractTikTokUrl(textMessage);
+    if (!url) {
+        await sock.sendMessage(remoteJid, {
+            text: '❌ Link TikTok-nya mana? Contoh: *!tiktok https://vt.tiktok.com/xxxx*',
+        }, { quoted: msg });
+        return true;
+    }
+
+    console.log(`\n[📥] MENERIMA LINK TIKTOK: ${url} dari ${remoteJid}`);
     await sock.sendMessage(remoteJid, { text: '⏳ Bentar, lagi gw download...' });
-    
+
     console.log(`[🚀] Memulai proses scraping ke SSSTik...`);
-    const data = await ssstik(textMessage.trim());
+    const data = await ssstik(url);
     
     if (!data) {
         console.log(`[❌] SCRAPER GAGAL: Data tidak ditemukan atau link tidak valid!`);
@@ -36,4 +49,4 @@ async function tiktokPlugin(sock, msg, remoteJid, textMessage) {
     return true;
 }
 
-module.exports = { tiktokPlugin };
+module.exports = { tiktokPlugin, extractTikTokUrl };

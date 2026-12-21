@@ -53,6 +53,27 @@ test('builtin !produk and !send are gone; names are free for custom commands', a
     assert.equal(sock.sent.length, 0);
 });
 
+test('tiktok: bare link is ignored, download requires !tiktok prefix', async () => {
+    const sock = fakeSock();
+    assert.equal(
+        await commandHandler.handle(sock, fakeMsg('https://vt.tiktok.com/ZSxxxx/')),
+        false,
+        'bare TikTok link must not be treated as a command',
+    );
+    assert.equal(
+        await commandHandler.handle(sock, fakeMsg('cek ini https://www.tiktok.com/@user/video/123')),
+        false,
+    );
+    assert.equal(sock.sent.length, 0);
+
+    assert.equal(await commandHandler.handle(sock, fakeMsg('!tiktok')), true);
+    assert.match(sock.sent.at(-1).content.text, /!tiktok https:/);
+
+    const store = tempStore();
+    const settings = await store.publicSettings(ownerA);
+    assert.ok(settings.builtins.some((command) => command.name === 'tiktok' && command.enabled));
+});
+
 test('defaults: every builtin enabled, no custom commands', async () => {
     const store = tempStore();
     const settings = await store.publicSettings(ownerA);

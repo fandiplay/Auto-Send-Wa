@@ -7,7 +7,6 @@ const {
 } = require("@whiskeysockets/baileys");
 const pino = require("pino");
 const readline = require("readline");
-const { tiktokPlugin } = require("./src/plugins/tiktok");
 const commandHandler = require("./src/commands");
 const { createRevisionGuard, isClientRevisionRejected, planConnectionStart } = require('./src/baileysVersion');
 const { createQrGate, inspectPairingNotification, requestConfirmedPairingCode } = require('./src/baileysPairing');
@@ -224,7 +223,7 @@ async function startBot() {
             if (['halo', 'hai', 'hi'].includes(rawMessage.toLowerCase())) {
                 return await sock.sendMessage(remoteJid, { text: 'Halo! Ketik *!menu* untuk melihat daftar perintah.' }, { quoted: msg });
             }
-            await tiktokPlugin(sock, msg, remoteJid, rawMessage);
+            // Bare TikTok links are ordinary chat; use !tiktok <link>.
         } catch (error) {
             console.error('[❌] Error saat memproses pesan:', error?.message || error);
         }
