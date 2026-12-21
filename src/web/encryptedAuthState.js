@@ -1,6 +1,7 @@
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const pino = require('pino');
 const {
     BufferJSON,
     initAuthCreds,
@@ -91,7 +92,7 @@ async function useEncryptedAuthState(folder) {
     };
 
     return {
-        state: { creds, keys: makeCacheableSignalKeyStore(rawKeys) },
+        state: { creds, keys: makeCacheableSignalKeyStore(rawKeys, pino({ level: 'silent' })) },
         saveCreds: () => write(credsFile, creds),
     };
 }
