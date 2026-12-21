@@ -107,6 +107,52 @@ test('allowlist rejects Google accounts that are not listed', async () => {
     }
 });
 
+test('frontend: first dashboard load after Google login reloads exactly once', async () => {
+    const vm = require('vm');
+    const elements = new Map();
+    const element = () => ({
+        style: {}, value: '', textContent: '', disabled: false,
+        addEventListener() {}, removeAttribute() {}, setAttribute() {},
+        querySelectorAll: () => [],
+    });
+    let reloads = 0;
+    let replacedUrl = null;
+    const context = vm.createContext({
+        document: {
+            getElementById: (id) => {
+                if (!elements.has(id)) elements.set(id, element());
+                return elements.get(id);
+            },
+            createElement: () => element(),
+        },
+        window: {
+            location: { search: '?login=success', reload: () => { reloads += 1; } },
+            history: { replaceState: (_state, _title, url) => { replacedUrl = url; } },
+        },
+        fetch: async (url) => ({
+            ok: true,
+            status: 200,
+            json: async () => (url === '/api/auth/me'
+                ? { user: { email: 'arfan@example.com', picture: '' } }
+                : url === '/api/status'
+                    ? { status: 'connected', phone: '628123456789' }
+                    : url === '/api/commands'
+                        ? { builtins: [], custom: [] }
+                        : { job: null }),
+        }),
+        setInterval: () => 1,
+        URLSearchParams,
+        console,
+    });
+    vm.runInContext(
+        fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'),
+        context,
+    );
+    for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
+    assert.equal(reloads, 1, 'dashboard reloads once to fetch fresh data');
+    assert.equal(replacedUrl, '/', 'login marker stripped so reload cannot loop');
+});
+
 test('logout destroys the login session', async (t) => {
     const { token } = await loginAs({ sub: 'sub-logout', email: 'logout@example.com' }, null);
     const server = app.listen(0, '127.0.0.1');

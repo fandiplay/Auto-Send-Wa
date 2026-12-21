@@ -73,6 +73,16 @@ async function request(url, options = {}) {
 async function loadUser() {
     try {
         const { user } = await request('/api/auth/me');
+        // First dashboard load right after Google login: reload once so
+        // Chrome re-fetches status/groups/commands with the new session
+        // cookie instead of showing stale pre-login data. The marker is
+        // stripped before reloading, so this can never loop.
+        if (typeof window !== 'undefined'
+            && new URLSearchParams(window.location.search).get('login') === 'success') {
+            window.history.replaceState(null, '', '/');
+            window.location.reload();
+            return;
+        }
         const email = document.getElementById('user-email');
         const picture = document.getElementById('user-picture');
         if (email) email.textContent = user.email;

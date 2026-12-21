@@ -128,7 +128,9 @@ app.get('/auth/google/callback', rateLimit, async (req, res) => {
             state: req.query.state,
         });
         res.setHeader('Set-Cookie', auth.sessionCookie(token));
-        return res.redirect('/');
+        // app.js reloads the dashboard once when it sees this marker, so
+        // Chrome fetches fresh data instead of reusing the pre-login page.
+        return res.redirect('/?login=success');
     } catch (error) {
         console.error('[AUTH]', error.message);
         return res.redirect('/?error=' + encodeURIComponent(error.message));
