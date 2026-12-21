@@ -24,7 +24,10 @@ function render(data) {
     codeValue.textContent = data.pairingCode || '--------';
     if (data.phone && !phone.value) phone.value = data.phone;
     if (data.lastError && data.status === 'disconnected') errorBox.textContent = data.lastError;
-    if (data.status === 'connected') errorBox.textContent = '';
+    if (data.status === 'connected') {
+        errorBox.textContent = '';
+        if (typeof groupsLoaded !== 'undefined' && !groupsLoaded) loadGroups();
+    }
 }
 async function request(url, options = {}) {
     const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
@@ -108,7 +111,8 @@ async function loadGroups() {
         groupsLoaded = true;
         renderGroups(data.groups || []);
     } catch (error) {
-        groupList.textContent = error.message;
+        groupsLoaded = false;
+        groupList.textContent = 'Gagal memuat grup: ' + error.message + '. Tekan Muat ulang grup untuk mencoba lagi.';
     }
 }
 function renderJob(job) {
@@ -164,8 +168,3 @@ document.getElementById('pause-auto').addEventListener('click', () => autoAction
 document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
 loadJob();
 
-const originalRender = render;
-render = function(data) {
-    originalRender(data);
-    if (data.status === 'connected' && !groupsLoaded) loadGroups();
-};
