@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>Auto-Send-Wa — Hubungkan WhatsApp</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#0b1020;color:#edf2ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#172b46 0,transparent 45%),#0b1020}
+main{width:min(100% - 32px,720px);margin:56px auto}.brand{font-size:13px;color:#9db2d0;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:14px 0}.lead{color:#aab8ce;line-height:1.7;max-width:590px}
+.panel{margin-top:30px;padding:26px;border:1px solid #263750;border-radius:22px;background:#111b2d;box-shadow:0 20px 70px #0005}
+label{display:block;font-size:14px;font-weight:650;margin-bottom:9px}input{width:100%;border:1px solid #34465f;border-radius:12px;background:#0b1424;color:white;padding:15px;font-size:16px;outline:none}input:focus{border-color:#65a5ff;box-shadow:0 0 0 3px #3b82f633}
+button{border:0;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:750;cursor:pointer;background:#4f8df7;color:#081323}button:disabled{opacity:.5;cursor:wait}.secondary{background:#25354d;color:#e7eefb}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.status{display:flex;align-items:center;gap:9px;color:#aab8ce;font-size:14px;margin:20px 0 0}.dot{width:9px;height:9px;border-radius:50%;background:#8392a8}.dot.ok{background:#35d49a;box-shadow:0 0 14px #35d49a88}.dot.wait{background:#f5bd4f}
+.code{display:none;margin-top:20px;padding:20px;border:1px dashed #53749f;border-radius:14px;text-align:center;background:#0b1424}.code strong{display:block;font-size:clamp(28px,8vw,40px);letter-spacing:.12em;color:#fff;margin:10px 0}.hint{font-size:13px;color:#9eafc7;line-height:1.7}.error{color:#ff9c9c;min-height:22px;margin-top:12px;font-size:13px}
+ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color:#8799b3;line-height:1.7;margin-top:22px}
+@media(max-width:520px){main{margin:32px auto}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">AUTO-SEND-WA</div>
+  <h1>Hubungkan WhatsApp<br>jadi bot pribadi.</h1>
+  <p class="lead">Tautkan akun WhatsApp milikmu dengan pairing code. Setelah terhubung, bot akan aktif di server dan tetap berjalan selama koneksi tersedia.</p>
+  <section class="panel">
+    <form id="pair-form">
+      <label for="phone">Nomor WhatsApp</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="628123456789" maxlength="18" required>
+      <div class="actions"><button id="pair-button" type="submit">Buat Pairing Code</button><button id="disconnect-button" class="secondary" type="button">Putuskan sesi</button></div>
+    </form>
+    <div class="status"><span id="status-dot" class="dot"></span><span id="status-text">Memeriksa status...</span></div>
+    <div id="pair-code" class="code"><span class="hint">PAIRING CODE</span><strong id="code-value">--------</strong><span class="hint">Buka WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon, lalu masukkan kode ini.</span></div>
+    <div id="error" class="error" role="alert"></div>
+  </section>
+  <section class="panel">
+    <strong>Cara menghubungkan</strong>
+    <ol>
+      <li>Masukkan nomor WhatsApp dengan kode negara, misalnya 62812…</li>
+      <li>Tekan <b>Buat Pairing Code</b> dan tunggu kode muncul.</li>
+      <li>Masukkan kode dari menu Perangkat Tertaut di WhatsApp.</li>
+      <li>Tunggu status berubah menjadi <b>Connected</b>.</li>
+    </ol>
+    <p class="warning">Gunakan hanya akun milik sendiri atau akun yang pemiliknya memberi izin. Koneksi ini memakai protokol tidak resmi dan dapat terkena pembatasan WhatsApp. Jangan bagikan pairing code atau akses browser ini. Satu browser menyimpan satu sesi anonim; hapus cookie browser berarti akses ke sesi tersebut bisa hilang.</p>
+  </section>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>
