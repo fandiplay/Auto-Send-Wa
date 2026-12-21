@@ -63,3 +63,104 @@ disconnectButton.addEventListener('click', async () => {
 });
 refresh();
 setInterval(refresh, 2500);
+
+
+const groupList = document.getElementById('group-list');
+const autoMessage = document.getElementById('auto-message');
+const autoInterval = document.getElementById('auto-interval');
+const autoStatus = document.getElementById('auto-status');
+const autoHistory = document.getElementById('auto-history');
+const selectedGroups = new Set();
+
+function selectedGroupIds() {
+    return [...groupList.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value);
+}
+function renderGroups(groups) {
+    const selected = new Set(selectedGroupIds().length ? selectedGroupIds() : selectedGroups);
+    groupList.replaceChildren();
+    if (!groups.length) {
+        groupList.textContent = 'Belum ada grup. Pastikan WhatsApp terhubung dan akun tergabung dalam grup.';
+        return;
+    }
+    for (const group of groups) {
+        const label = document.createElement('label');
+        label.className = 'group-option';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = group.id;
+        checkbox.checked = selected.has(group.id);
+        checkbox.addEventListener('change', () => {
+            if (selectedGroupIds().length > 5) {
+                checkbox.checked = false;
+                errorBox.textContent = 'Maksimal 5 grup dapat dipilih.';
+            } else errorBox.textContent = '';
+        });
+        const name = document.createElement('span');
+        name.textContent = group.name + ' (' + group.participants + ' anggota)';
+        label.append(checkbox, name);
+        groupList.append(label);
+    }
+}
+async function loadGroups() {
+    try {
+        const data = await request('/api/groups');
+        renderGroups(data.groups || []);
+    } catch (error) {
+        groupList.textContent = error.message;
+    }
+}
+function renderJob(job) {
+    if (!job) {
+        autoStatus.textContent = 'Belum ada jadwal tersimpan.';
+        autoHistory.replaceChildren();
+        return;
+    }
+    autoMessage.value = job.text || '';
+    autoInterval.value = String(job.intervalMs);
+    const names = (job.groups || []).map((group) => group.name).join(', ');
+    autoStatus.textContent = 'Status: ' + job.status + ' · Grup: ' + names +
+        ' · Jeda: ' + formatDuration(job.intervalMs) +
+        (job.nextRunAt ? ' · Siklus berikutnya: ' + new Date(job.nextRunAt).toLocaleString('id-ID') : '');
+    autoHistory.replaceChildren();
+    for (const item of [...(job.history || [])].reverse()) {
+        const line = document.createElement('div');
+        const group = (job.groups || []).find((entry) => entry.id === item.groupId);
+        line.textContent = new Date(item.at).toLocaleString('id-ID') + ' — ' +
+            (group?.name || item.groupId) + ': ' + (item.status === 'sent' ? 'terkirim' : 'gagal ' + (item.error || ''));
+        autoHistory.append(line);
+    }
+}
+function formatDuration(ms) {
+    if (ms % 86400000 === 0) return (ms / 86400000) + ' hari';
+    if (ms % 3600000 === 0) return (ms / 3600000) + ' jam';
+    if (ms % 60000 === 0) return (ms / 60000) + ' menit';
+    return Math.round(ms / 60000) + ' menit';
+}
+async function loadJob() {
+    try { renderJob((await request('/api/auto-send')).job); } catch (error) { autoStatus.textContent = error.message; }
+}
+async function autoAction(url, body = {}) {
+    errorBox.textContent = '';
+    try {
+        const data = await request(url, { method: 'POST', body: JSON.stringify(body) });
+        renderJob(data.job);
+    } catch (error) { errorBox.textContent = error.message; }
+}
+document.getElementById('refresh-groups').addEventListener('click', loadGroups);
+document.getElementById('save-auto').addEventListener('click', async () => {
+    await autoAction('/api/auto-send', {
+        groupIds: selectedGroupIds(),
+        text: autoMessage.value,
+        intervalMs: Number(autoInterval.value),
+    });
+});
+document.getElementById('start-auto').addEventListener('click', () => autoAction('/api/auto-send/start'));
+document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause'));
+document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
+loadJob();
+document.getElementById('refresh-groups').addEventListener('click', loadGroups);
+const originalRender = render;
+render = function(data) {
+    originalRender(data);
+    if (data.status === 'connected') loadGroups();
+};
