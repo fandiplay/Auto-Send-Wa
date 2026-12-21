@@ -10,6 +10,8 @@ WhatsApp bot modular berbasis Baileys dengan dashboard web untuk pairing code da
 - Folder sesi terpisah dan permission file terbatas.
 - Reconnect otomatis per sesi.
 - Fitur bot lama tetap tersedia: command modular, TikTok downloader, stiker, audio sticker, moderasi grup, dan katalog produk.
+- Auto Send: pilih maksimal 5 grup, tulis pesan teks, atur jeda 5 menit hingga 30 hari, lalu Start / Pause / Stop.
+- Riwayat pengiriman per grup dan penyimpanan jadwal di disk persisten.
 - Runner terminal lama tetap tersedia lewat `npm run cli`.
 
 ## Persyaratan
@@ -34,6 +36,7 @@ Atur environment berikut pada process manager / hosting:
 - `NODE_ENV=production`
 - `TRUST_PROXY=1` jika aplikasi berada di belakang reverse proxy tepercaya.
 - `WA_SESSIONS_DIR=./data/wa-sessions`
+- `WA_AUTOSEND_DIR=./data/wa-autosend` (opsional; penyimpanan jadwal Auto Send)
 - `WA_MAX_SESSIONS=25` (batas sesi anonim aktif; sesuaikan dengan kapasitas server)
 - `WA_SESSION_ENCRYPTION_KEY=<base64-32-byte-key>`
 
@@ -54,6 +57,12 @@ Buka dashboard melalui domain HTTPS yang diarahkan ke port aplikasi. Gunakan HTT
 5. Masukkan pairing code dan tunggu status Connected.
 
 Setiap browser mendapatkan token acak HttpOnly yang menjadi identitas sesi anonim. Token itu adalah satu-satunya cara browser tersebut mengelola sesi; menghapus cookie browser dapat membuat sesi lama tidak bisa dikelola lagi. Jangan membagikan browser profile atau pairing code.
+
+## Auto Send
+
+Setelah WhatsApp terhubung, dashboard memuat daftar grup yang diikuti akun. Pilih maksimal lima grup, tulis pesan teks, atur jeda minimal lima menit (maksimal 30 hari), simpan jadwal, lalu tekan **Start**. Setiap siklus mengirim pesan ke seluruh grup pilihan; jeda dihitung setelah satu siklus selesai. Jadwal disimpan di `data/wa-autosend/` dan dipulihkan sebagai **Paused** setelah server restart agar pengiriman tidak berjalan tanpa pemeriksaan ulang. Riwayat terakhir disimpan untuk tiap jadwal.
+
+Gunakan hanya pada grup yang memang menyetujui pesan otomatis. Batas lima grup bukan pengganti persetujuan penerima.
 
 ## Menjalankan bot terminal lama
 
