@@ -123,7 +123,9 @@ class AutoSendScheduler {
                         'GROUP_FETCH_TIMEOUT',
                         504,
                     )), this.groupFetchTimeoutMs);
-                    timer.unref?.();
+                    // No timer.unref() here: on Node 22 the test runner
+                    // cancels the pending test when the event loop looks
+                    // empty, and a hung Baileys query must still time out.
                 }),
             ]);
         } catch (error) {
