@@ -156,7 +156,8 @@ test('HTTP: /api/status and /api/groups use the same login session; dashboard as
     // max-age=3600, so browsers ran stale app.js after deploys.
     for (const asset of ['/', '/app.js']) {
         const response = await fetch(base + asset);
-        assert.match(response.headers.get('cache-control') || '', /no-cache/);
+        // '/' is no-store (it varies by session cookie); assets revalidate.
+        assert.match(response.headers.get('cache-control') || '', /no-(cache|store)/);
         assert.doesNotMatch(response.headers.get('cache-control') || '', /max-age=3600/);
     }
 });

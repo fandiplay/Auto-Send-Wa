@@ -80,7 +80,7 @@ async function loadUser() {
         if (typeof window !== 'undefined'
             && new URLSearchParams(window.location.search).get('login') === 'success') {
             window.history.replaceState(null, '', '/');
-            window.location.reload();
+            setTimeout(() => window.location.reload(), 1000);
             return;
         }
         const email = document.getElementById('user-email');

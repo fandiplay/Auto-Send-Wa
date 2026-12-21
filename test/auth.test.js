@@ -57,6 +57,8 @@ test('dashboard and API are locked without a Google login session', async (t) =>
 
     const page = await fetch(base + '/');
     assert.equal(page.status, 200);
+    assert.equal(page.headers.get('cache-control'), 'no-store');
+    assert.match(page.headers.get('vary') || '', /Cookie/);
     assert.match(await page.text(), /Login dengan Google/);
 
     const status = await fetch(base + '/api/status');
@@ -117,6 +119,7 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
     });
     let reloads = 0;
     let replacedUrl = null;
+    let reloadDelay = null;
     const context = vm.createContext({
         document: {
             getElementById: (id) => {
@@ -141,6 +144,7 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
                         : { job: null }),
         }),
         setInterval: () => 1,
+        setTimeout: (fn, delay) => { reloadDelay = delay; fn(); return 1; },
         URLSearchParams,
         console,
     });
@@ -150,6 +154,7 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
     );
     for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
     assert.equal(reloads, 1, 'dashboard reloads once to fetch fresh data');
+    assert.equal(reloadDelay, 1000, 'reload waits one second on the dashboard');
     assert.equal(replacedUrl, '/', 'login marker stripped so reload cannot loop');
 });
 

@@ -23,7 +23,9 @@ if (Buffer.from(process.env.WA_SESSION_ENCRYPTION_KEY || '', 'base64').length !=
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
 app.use((req, res, next) => {
-    if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
+    if (req.path.startsWith('/api/') || req.path.startsWith('/auth/')) {
+        res.setHeader('Cache-Control', 'no-store');
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -248,7 +250,12 @@ app.post('/api/disconnect', sameOrigin, rateLimit, async (req, res) => {
 });
 
 app.get(['/', '/index.html'], (req, res) => {
-    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    // The same URL serves login.html or index.html depending on the session
+    // cookie. no-cache was not enough: Chrome/Cloudflare could hand back
+    // the cached pre-login page after login (a random query string was the
+    // only way in). Never store this response, and vary on the cookie.
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Vary', 'Cookie');
     res.sendFile(path.join(PUBLIC_DIR, req.ownerId ? 'index.html' : 'login.html'));
 });
 
