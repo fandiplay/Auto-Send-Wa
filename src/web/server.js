@@ -2,9 +2,11 @@ const express = require('express');
 const crypto = require('crypto');
 const path = require('path');
 const { SessionManager, normalizePhoneNumber } = require('./sessionManager');
+const { AutoSendScheduler } = require('./autoSendScheduler');
 
 const app = express();
 const manager = new SessionManager();
+const scheduler = new AutoSendScheduler(manager);
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE = 'wa_owner';
 const OWNER_TTL = 180 * 24 * 60 * 60 * 1000;
@@ -75,6 +77,36 @@ setInterval(() => {
 
 app.get('/api/status', (req, res) => res.json(manager.getStatus(req.ownerId)));
 
+app.get('/api/groups', rateLimit, async (req, res) => {
+    try { res.json({ groups: await scheduler.listGroups(req.ownerId) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.get('/api/auto-send', async (req, res) => {
+    try { res.json({ job: await scheduler.get(req.ownerId) }); }
+    catch (error) { res.status(500).json({ error: 'Gagal membaca jadwal.' }); }
+});
+
+app.post('/api/auto-send', sameOrigin, rateLimit, async (req, res) => {
+    try { res.status(201).json({ job: await scheduler.create(req.ownerId, req.body) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.post('/api/auto-send/start', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json({ job: await scheduler.start(req.ownerId) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.post('/api/auto-send/pause', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json({ job: await scheduler.pause(req.ownerId) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.post('/api/auto-send/stop', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json({ job: await scheduler.stop(req.ownerId) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
 app.post('/api/pair', sameOrigin, rateLimit, async (req, res) => {
     try {
         const phone = normalizePhoneNumber(req.body?.phone);
@@ -103,6 +135,7 @@ app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
 async function startServer() {
     await manager.restoreSessions();
+    await scheduler.restore();
     const server = app.listen(PORT, '0.0.0.0', () => {
         console.log('🌐 Auto-Send-Wa web aktif di port ' + PORT);
     });
