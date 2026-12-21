@@ -7,7 +7,31 @@ const statusDot = document.getElementById('status-dot');
 const codePanel = document.getElementById('pair-code');
 const codeValue = document.getElementById('code-value');
 const errorBox = document.getElementById('error');
+const groupList = document.getElementById('group-list');
+const groupCount = document.getElementById('group-count');
+const refreshGroupsButton = document.getElementById('refresh-groups');
+const autoMessage = document.getElementById('auto-message');
+const autoInterval = document.getElementById('auto-interval');
+const autoStatus = document.getElementById('auto-status');
+const autoHistory = document.getElementById('auto-history');
+const selectedGroups = new Set();
+// Group-loading state is declared before refresh()/render() can run, so
+// status polling can never hit uninitialized variables.
+let groupsLoaded = false;
+let groupsLoading = false;
+let lastGroupAttemptAt = 0;
+let lastKnownStatus = null;
+const GROUP_RETRY_MS = 5000;
+const MAX_SELECTED_GROUPS = 5;
 
+function resetGroups(message = 'Hubungkan WhatsApp untuk memuat grup.') {
+    groupsLoaded = false;
+    lastGroupAttemptAt = 0;
+    selectedGroups.clear();
+    groupList.removeAttribute?.('aria-busy');
+    groupList.textContent = message;
+    if (groupCount) groupCount.textContent = '(maks. 5)';
+}
 function render(data) {
     const labels = {
         not_connected: 'Belum terhubung',
@@ -25,19 +49,27 @@ function render(data) {
     if (data.lastError && data.status === 'disconnected') errorBox.textContent = data.lastError;
     if (data.status === 'connected') {
         errorBox.textContent = '';
+        // Fresh connection (including re-pairing a different account):
+        // drop any stale throttle/state so groups load immediately.
+        if (lastKnownStatus !== 'connected') lastGroupAttemptAt = 0;
+    } else if (lastKnownStatus === 'connected' && !groupsLoading) {
+        // Connection dropped: the previous account's groups must not stay
+        // selectable, and the next connection must reload from scratch.
+        resetGroups();
     }
+    lastKnownStatus = data.status;
 }
 async function request(url, options = {}) {
     const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Permintaan gagal.');
+    if (!response.ok) throw new Error(data.error || 'Permintaan gagal (HTTP ' + response.status + ').');
     return data;
 }
 async function refresh() {
     try {
         const data = await request('/api/status');
         render(data);
-        if (data.status === 'connected' && !groupsLoaded && !groupsLoading && Date.now() - lastGroupAttemptAt >= 15000) loadGroups();
+        if (data.status === 'connected' && !groupsLoaded && !groupsLoading && Date.now() - lastGroupAttemptAt >= GROUP_RETRY_MS) loadGroups();
     }
     catch (error) { errorBox.textContent = error.message; }
 }
@@ -59,6 +91,7 @@ disconnectButton.addEventListener('click', async () => {
     errorBox.textContent = '';
     try {
         render(await request('/api/disconnect', { method: 'POST', body: '{}' }));
+        resetGroups();
         phone.value = '';
     } catch (error) {
         errorBox.textContent = error.message;
@@ -66,21 +99,15 @@ disconnectButton.addEventListener('click', async () => {
         disconnectButton.disabled = false;
     }
 });
-const groupList = document.getElementById('group-list');
-const autoMessage = document.getElementById('auto-message');
-const autoInterval = document.getElementById('auto-interval');
-const autoStatus = document.getElementById('auto-status');
-const autoHistory = document.getElementById('auto-history');
-const selectedGroups = new Set();
-
 function selectedGroupIds() {
     return [...groupList.querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value);
 }
 function renderGroups(groups) {
     const selected = new Set(selectedGroupIds().length ? selectedGroupIds() : selectedGroups);
     groupList.replaceChildren();
+    if (groupCount) groupCount.textContent = '(' + groups.length + ' grup ditemukan, maks. 5 dipilih)';
     if (!groups.length) {
-        groupList.textContent = 'Belum ada grup. Pastikan WhatsApp terhubung dan akun tergabung dalam grup.';
+        groupList.textContent = 'Grup belum ditemukan. Akun WhatsApp ini belum tergabung dalam grup mana pun.';
         return;
     }
     for (const group of groups) {
@@ -91,10 +118,14 @@ function renderGroups(groups) {
         checkbox.value = group.id;
         checkbox.checked = selected.has(group.id);
         checkbox.addEventListener('change', () => {
-            if (selectedGroupIds().length > 5) {
+            if (selectedGroupIds().length > MAX_SELECTED_GROUPS) {
                 checkbox.checked = false;
                 errorBox.textContent = 'Maksimal 5 grup dapat dipilih.';
-            } else errorBox.textContent = '';
+            } else {
+                errorBox.textContent = '';
+                if (checkbox.checked) selectedGroups.add(group.id);
+                else selectedGroups.delete(group.id);
+            }
         });
         const name = document.createElement('span');
         name.textContent = group.name + ' (' + group.participants + ' anggota)';
@@ -102,14 +133,13 @@ function renderGroups(groups) {
         groupList.append(label);
     }
 }
-let groupsLoaded = false;
-let groupsLoading = false;
-let lastGroupAttemptAt = 0;
 async function loadGroups(force = false) {
     if (groupsLoading) return;
-    if (!force && Date.now() - lastGroupAttemptAt < 15000) return;
+    if (!force && Date.now() - lastGroupAttemptAt < GROUP_RETRY_MS) return;
     groupsLoading = true;
     lastGroupAttemptAt = Date.now();
+    refreshGroupsButton.disabled = true;
+    groupList.setAttribute?.('aria-busy', 'true');
     groupList.textContent = 'Memuat daftar grup WhatsApp…';
     try {
         const data = await request('/api/groups');
@@ -118,9 +148,11 @@ async function loadGroups(force = false) {
         renderGroups(data.groups);
     } catch (error) {
         groupsLoaded = false;
-        groupList.textContent = 'Gagal memuat grup: ' + error.message + '. Tekan Muat ulang grup untuk mencoba lagi.';
+        groupList.textContent = 'Gagal memuat grup: ' + error.message + ' Tekan Muat ulang grup untuk mencoba lagi.';
     } finally {
         groupsLoading = false;
+        refreshGroupsButton.disabled = false;
+        groupList.removeAttribute?.('aria-busy');
     }
 }
 function renderJob(job) {
@@ -163,7 +195,7 @@ async function autoAction(url, body = {}) {
         renderJob(data.job);
     } catch (error) { errorBox.textContent = error.message; }
 }
-document.getElementById('refresh-groups').addEventListener('click', () => loadGroups(true));
+refreshGroupsButton.addEventListener('click', () => loadGroups(true));
 document.getElementById('save-auto').addEventListener('click', async () => {
     await autoAction('/api/auto-send', {
         groupIds: selectedGroupIds(),

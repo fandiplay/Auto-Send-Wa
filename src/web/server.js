@@ -10,7 +10,7 @@ const scheduler = new AutoSendScheduler(manager);
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE = 'wa_owner';
 const OWNER_TTL = 180 * 24 * 60 * 60 * 1000;
-const rateBuckets = new Map();
+const rateBuckets = new Set();
 
 if (Buffer.from(process.env.WA_SESSION_ENCRYPTION_KEY || '', 'base64').length !== 32) {
     throw new Error('WA_SESSION_ENCRYPTION_KEY belum valid. Buat key acak 32 byte dan simpan di environment server.');
@@ -60,26 +60,51 @@ function sameOrigin(req, res, next) {
     next();
 }
 
-function rateLimit(req, res, next) {
-    const now = Date.now();
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const bucket = rateBuckets.get(ip) || { count: 0, resetAt: now + 60_000 };
-    if (now > bucket.resetAt) { bucket.count = 0; bucket.resetAt = now + 60_000; }
-    bucket.count += 1;
-    rateBuckets.set(ip, bucket);
-    if (bucket.count > 12) return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
-    next();
+function makeRateLimit({ limit = 12, keyFor = (req) => req.ip || req.socket.remoteAddress || 'unknown', groupsResponse = false } = {}) {
+    const buckets = new Map();
+    rateBuckets.add(buckets);
+    return (req, res, next) => {
+        const now = Date.now();
+        const key = keyFor(req);
+        const bucket = buckets.get(key) || { count: 0, resetAt: now + 60_000 };
+        if (now > bucket.resetAt) { bucket.count = 0; bucket.resetAt = now + 60_000; }
+        bucket.count += 1;
+        buckets.set(key, bucket);
+        if (bucket.count > limit) {
+            const body = { error: 'Terlalu banyak permintaan. Coba lagi sebentar.', code: 'RATE_LIMITED' };
+            if (groupsResponse) body.groups = null;
+            return res.status(429).json(body);
+        }
+        next();
+    };
 }
+const rateLimit = makeRateLimit();
+// Group loading is polled/retried by the dashboard and, behind a reverse
+// proxy without TRUST_PROXY, every user shares one IP bucket. Key it by the
+// owner session instead so one user cannot starve another user's group list.
+const groupsRateLimit = makeRateLimit({ limit: 30, keyFor: (req) => req.ownerId, groupsResponse: true });
 setInterval(() => {
     const now = Date.now();
-    for (const [ip, bucket] of rateBuckets) if (now > bucket.resetAt) rateBuckets.delete(ip);
+    for (const buckets of rateBuckets) {
+        for (const [key, bucket] of buckets) if (now > bucket.resetAt) buckets.delete(key);
+    }
 }, 60_000).unref();
 
 app.get('/api/status', (req, res) => res.json(manager.getStatus(req.ownerId)));
 
-app.get('/api/groups', rateLimit, async (req, res) => {
-    try { res.json({ groups: await scheduler.listGroups(req.ownerId) }); }
-    catch (error) { res.status(400).json({ error: error.message }); }
+app.get('/api/groups', groupsRateLimit, async (req, res) => {
+    try {
+        // Same req.ownerId (same cookie-derived session) as /api/status.
+        res.json({ groups: await scheduler.listGroups(req.ownerId) });
+    } catch (error) {
+        // groups:null (not []) so an error can never be rendered as
+        // "this account has no groups".
+        res.status(error.statusCode || 500).json({
+            groups: null,
+            error: error.message || 'Gagal memuat daftar grup.',
+            code: error.code || 'GROUP_FETCH_FAILED',
+        });
+    }
 });
 
 app.get('/api/auto-send', async (req, res) => {
@@ -129,7 +154,12 @@ app.post('/api/disconnect', sameOrigin, rateLimit, async (req, res) => {
 app.use(express.static(path.resolve(__dirname, '../../public'), {
     extensions: ['html'],
     etag: true,
-    maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
+    // The dashboard HTML/JS must revalidate on every load. Serving them with
+    // a one-hour max-age meant browsers kept running the previous app.js
+    // after a deploy: status polling worked, but the group-loading code in
+    // the new bundle never ran, leaving the placeholder text on screen.
+    maxAge: 0,
+    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache, must-revalidate'),
 }));
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -152,4 +182,4 @@ async function startServer() {
     return server;
 }
 
-module.exports = { app, startServer };
+module.exports = { app, startServer, manager, scheduler };

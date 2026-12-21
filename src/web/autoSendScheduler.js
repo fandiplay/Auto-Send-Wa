@@ -5,13 +5,25 @@ const ROOT = path.resolve(process.env.WA_AUTOSEND_DIR || './data/wa-autosend');
 const MIN_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_GROUPS = 5;
 const MAX_MESSAGE_LENGTH = 4000;
+const DEFAULT_GROUP_FETCH_TIMEOUT_MS = 25_000;
+
+class GroupListError extends Error {
+    constructor(message, code, statusCode) {
+        super(message);
+        this.name = 'GroupListError';
+        this.code = code;
+        this.statusCode = statusCode;
+    }
+}
 
 class AutoSendScheduler {
-    constructor(manager) {
+    constructor(manager, options = {}) {
         this.manager = manager;
         this.jobs = new Map();
         this.timers = new Map();
         this.cycles = new Map();
+        this.groupRequests = new Map();
+        this.groupFetchTimeoutMs = options.groupFetchTimeoutMs || DEFAULT_GROUP_FETCH_TIMEOUT_MS;
     }
 
     file(ownerId) { return path.join(ROOT, ownerId + '.json'); }
@@ -30,16 +42,86 @@ class AutoSendScheduler {
     }
 
     async listGroups(ownerId) {
+        // Concurrent callers for the same owner (status polling, manual
+        // refresh, scheduler validation) share one Baileys query instead of
+        // stacking identical group fetches on the same socket.
+        const inFlight = this.groupRequests.get(ownerId);
+        if (inFlight) return inFlight;
+        const request = this.fetchGroups(ownerId).finally(() => {
+            if (this.groupRequests.get(ownerId) === request) this.groupRequests.delete(ownerId);
+        });
+        this.groupRequests.set(ownerId, request);
+        return request;
+    }
+
+    async fetchGroups(ownerId) {
         const session = this.manager.sessions.get(ownerId);
-        if (!session || session.status !== 'connected' || !session.sock) {
-            throw new Error('Hubungkan WhatsApp terlebih dahulu.');
+        if (!session || session.status !== 'connected' || !session.sock
+            || typeof session.sock.groupFetchAllParticipating !== 'function') {
+            throw new GroupListError(
+                'Hubungkan WhatsApp terlebih dahulu.',
+                'WHATSAPP_NOT_CONNECTED',
+                409,
+            );
         }
-        const groups = await session.sock.groupFetchAllParticipating();
-        return Object.values(groups).map((group) => ({
-            id: group.id,
-            name: group.subject || 'Grup tanpa nama',
-            participants: Array.isArray(group.participants) ? group.participants.length : 0,
-        })).sort((a, b) => a.name.localeCompare(b.name));
+        const sock = session.sock;
+        let timer;
+        let groups;
+        try {
+            groups = await Promise.race([
+                sock.groupFetchAllParticipating(),
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new GroupListError(
+                        'WhatsApp tidak merespons saat mengambil daftar grup. Coba muat ulang grup.',
+                        'GROUP_FETCH_TIMEOUT',
+                        504,
+                    )), this.groupFetchTimeoutMs);
+                    timer.unref?.();
+                }),
+            ]);
+        } catch (error) {
+            if (error instanceof GroupListError) throw error;
+            // Never disguise a Baileys failure as "no groups": surface the
+            // real error so the dashboard can show it and the user can retry.
+            throw new GroupListError(
+                'Gagal mengambil daftar grup dari WhatsApp: ' + (error?.message || 'error tidak diketahui'),
+                'GROUP_FETCH_FAILED',
+                502,
+            );
+        } finally {
+            clearTimeout(timer);
+        }
+        // The session may have been disconnected or re-paired with another
+        // account while the query was in flight. Returning the old socket's
+        // groups then would leak one account's groups into another session.
+        const current = this.manager.sessions.get(ownerId);
+        if (!current || current.sock !== sock || current.status !== 'connected') {
+            throw new GroupListError(
+                'Sesi WhatsApp berubah saat daftar grup dimuat. Muat ulang grup.',
+                'WHATSAPP_SESSION_CHANGED',
+                409,
+            );
+        }
+        if (!groups || typeof groups !== 'object' || Array.isArray(groups)) {
+            throw new GroupListError(
+                'WhatsApp mengembalikan daftar grup yang tidak valid.',
+                'GROUP_FETCH_INVALID_RESPONSE',
+                502,
+            );
+        }
+        const byId = new Map();
+        for (const [key, group] of Object.entries(groups)) {
+            const id = typeof group?.id === 'string' && group.id ? group.id : key;
+            if (typeof id !== 'string' || !id.endsWith('@g.us') || byId.has(id)) continue;
+            byId.set(id, {
+                id,
+                name: group?.subject || 'Grup tanpa nama',
+                participants: Array.isArray(group?.participants)
+                    ? group.participants.length
+                    : (Number(group?.size) || 0),
+            });
+        }
+        return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'id'));
     }
 
     async create(ownerId, input) {
@@ -187,4 +269,4 @@ class AutoSendScheduler {
     }
 }
 
-module.exports = { AutoSendScheduler, MIN_INTERVAL_MS, MAX_GROUPS };
+module.exports = { AutoSendScheduler, GroupListError, MIN_INTERVAL_MS, MAX_GROUPS };
