@@ -26,7 +26,6 @@ function render(data) {
     if (data.lastError && data.status === 'disconnected') errorBox.textContent = data.lastError;
     if (data.status === 'connected') {
         errorBox.textContent = '';
-        if (typeof groupsLoaded !== 'undefined' && !groupsLoaded) loadGroups();
     }
 }
 async function request(url, options = {}) {
@@ -36,7 +35,11 @@ async function request(url, options = {}) {
     return data;
 }
 async function refresh() {
-    try { render(await request('/api/status')); }
+    try {
+        const data = await request('/api/status');
+        render(data);
+        if (data.status === 'connected' && !groupsLoaded) loadGroups();
+    }
     catch (error) { errorBox.textContent = error.message; }
 }
 form.addEventListener('submit', async (event) => {
