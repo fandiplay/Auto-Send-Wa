@@ -142,7 +142,8 @@ function filterGroups() {
     const query = (groupSearch?.value || '').trim().toLowerCase();
     let visible = 0;
     for (const option of groupList.querySelectorAll('.group-option')) {
-        const match = !query || (option.dataset?.name || '').includes(query);
+        const name = option.dataset?.name || option.textContent.toLowerCase();
+        const match = !query || name.includes(query);
         option.style.display = match ? '' : 'none';
         if (match) visible += 1;
     }

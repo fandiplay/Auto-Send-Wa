@@ -267,7 +267,13 @@ app.use(express.static(PUBLIC_DIR, {
     // after a deploy: status polling worked, but the group-loading code in
     // the new bundle never ran, leaving the placeholder text on screen.
     maxAge: 0,
-    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache, must-revalidate'),
+    // JS/HTML must never be stored: a cached app.js once paired new HTML
+    // (group search box) with old JS that had no search handler, so the
+    // feature looked dead. Script URLs are also versioned in the HTML.
+    setHeaders: (res, filePath) => res.setHeader(
+        'Cache-Control',
+        /\.(?:js|html)$/.test(filePath) ? 'no-store' : 'no-cache, must-revalidate',
+    ),
 }));
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
