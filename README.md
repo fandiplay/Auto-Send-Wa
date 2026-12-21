@@ -39,7 +39,10 @@ Atur environment berikut pada process manager / hosting:
 - `WA_SESSIONS_DIR=./data/wa-sessions`
 - `WA_DB_PATH=./data/bot.db` (database SQLite untuk jadwal Auto Send, filter command, dan custom command)
 - `WA_AUTOSEND_DIR` / `WA_COMMANDS_DIR` (opsional; folder JSON lama, hanya dibaca sekali untuk migrasi otomatis ke SQLite)
-- `WA_MAX_SESSIONS=25` (batas sesi anonim aktif; sesuaikan dengan kapasitas server)
+- `WA_MAX_SESSIONS=25` (batas sesi WhatsApp aktif; sesuaikan dengan kapasitas server)
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (wajib; login Google untuk dashboard)
+- `GOOGLE_REDIRECT_URI=https://domain-kamu/auth/google/callback` (harus sama persis dengan yang didaftarkan di Google Cloud Console)
+- `GOOGLE_ALLOWED_EMAILS` (opsional; daftar email yang boleh login, pisahkan koma. Kosong = semua akun Google boleh)
 - `WA_SESSION_ENCRYPTION_KEY=<base64-32-byte-key>`
 
 Jalankan:
@@ -50,9 +53,15 @@ npm start
 
 Buka dashboard melalui domain HTTPS yang diarahkan ke port aplikasi. Gunakan HTTPS di reverse proxy; cookie browser hanya dikirim sebagai HttpOnly + Secure di production. Pastikan direktori `data/` (sesi terenkripsi dan `bot.db`) berada pada disk persisten dan tidak dapat diakses publik.
 
+## Login Google (wajib)
+
+Dashboard dan seluruh API terkunci di belakang login Google. Buat OAuth Client ID tipe **Web application** di [Google Cloud Console](https://console.cloud.google.com/apis/credentials), daftarkan Authorized redirect URI `https://domain-kamu/auth/google/callback`, lalu masukkan Client ID dan Client Secret ke environment server. Untuk membatasi siapa yang boleh masuk, isi `GOOGLE_ALLOWED_EMAILS` dengan email kamu.
+
+Login pertama dari browser yang sebelumnya memakai dashboard anonim akan menempelkan akun Google ke data lama (sesi WhatsApp, custom command, jadwal Auto Send tetap nyambung tanpa pairing ulang). Setelah itu, login dari perangkat mana pun masuk ke data yang sama. Tanpa `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, dashboard menampilkan halaman login dengan pesan belum dikonfigurasi dan API menolak akses.
+
 ## Pairing
 
-1. Buka dashboard.
+1. Buka dashboard dan login dengan Google.
 2. Masukkan nomor dalam format internasional (contoh `62812...`).
 3. Tunggu pairing code tampil.
 4. Di WhatsApp, buka **Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon**.

@@ -22,7 +22,14 @@ ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color
 </head>
 <body>
 <main>
-  <div class="brand">AUTO-SEND-WA</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div class="brand">AUTO-SEND-WA</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <img id="user-picture" alt="" width="28" height="28" style="border-radius:50%;display:none">
+      <span id="user-email" class="hint"></span>
+      <button id="logout-button" class="secondary small-btn" type="button">Logout</button>
+    </div>
+  </div>
   <h1>Hubungkan WhatsApp<br>jadi bot pribadi.</h1>
   <p class="lead">Tautkan akun WhatsApp milikmu dengan pairing code. Setelah terhubung, bot akan aktif di server dan tetap berjalan selama koneksi tersedia.</p>
   <section class="panel">

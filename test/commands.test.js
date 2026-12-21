@@ -13,7 +13,9 @@ const { CommandSettingsStore } = require('../src/web/commandSettings');
 const { BotDatabase, migrateLegacyJson } = require('../src/web/database');
 const { AutoSendScheduler } = require('../src/web/autoSendScheduler');
 const commandHandler = require('../src/commands');
-const { app } = require('../src/web/server');
+const { app, database } = require('../src/web/server');
+const auth = require('../src/web/auth');
+const crypto = require('crypto');
 
 const ownerA = 'a'.repeat(64);
 const ownerB = 'b'.repeat(64);
@@ -199,14 +201,17 @@ test('migration: legacy JSON commands and auto-send jobs import into SQLite once
     database.close();
 });
 
-test('HTTP: command settings CRUD is scoped to the cookie owner', async (t) => {
+test('HTTP: command settings CRUD is scoped to the logged-in owner', async (t) => {
     const server = app.listen(0, '127.0.0.1');
     t.after(() => server.close());
     await new Promise((resolve) => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
-    const tokenA = 'e'.repeat(64);
-    const headersA = { cookie: `wa_owner=${tokenA}`, origin: base, 'content-type': 'application/json' };
-    const headersB = { cookie: 'wa_owner=' + 'f'.repeat(64), origin: base, 'content-type': 'application/json' };
+    const ownerAHttp = crypto.createHash('sha256').update('e'.repeat(64)).digest('hex');
+    const ownerBHttp = crypto.createHash('sha256').update('f'.repeat(64)).digest('hex');
+    auth.linkUser(database, { googleSub: 'sub-http-a', email: 'a@example.com', name: '', picture: '' }, ownerAHttp);
+    auth.linkUser(database, { googleSub: 'sub-http-b', email: 'b@example.com', name: '', picture: '' }, ownerBHttp);
+    const headersA = { cookie: `wa_auth=${auth.createSession(database, ownerAHttp, 'sub-http-a')}`, origin: base, 'content-type': 'application/json' };
+    const headersB = { cookie: `wa_auth=${auth.createSession(database, ownerBHttp, 'sub-http-b')}`, origin: base, 'content-type': 'application/json' };
 
     const created = await fetch(base + '/api/commands/custom', {
         method: 'POST', headers: headersA,

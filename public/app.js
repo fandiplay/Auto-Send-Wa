@@ -62,9 +62,33 @@ function render(data) {
 async function request(url, options = {}) {
     const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+        // Login session expired or was revoked: back to the login page.
+        window.location.href = '/';
+        throw new Error('Sesi login berakhir. Silakan login lagi.');
+    }
     if (!response.ok) throw new Error(data.error || 'Permintaan gagal (HTTP ' + response.status + ').');
     return data;
 }
+async function loadUser() {
+    try {
+        const { user } = await request('/api/auth/me');
+        const email = document.getElementById('user-email');
+        const picture = document.getElementById('user-picture');
+        if (email) email.textContent = user.email;
+        if (picture && user.picture) {
+            picture.src = user.picture;
+            picture.style.display = 'block';
+        }
+    } catch (_) { /* request() already redirects to login on 401 */ }
+}
+document.getElementById('logout-button')?.addEventListener('click', async () => {
+    try {
+        await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    } finally {
+        window.location.href = '/';
+    }
+});
 async function refresh() {
     try {
         const data = await request('/api/status');
@@ -337,6 +361,7 @@ document.getElementById('save-auto').addEventListener('click', async () => {
 document.getElementById('start-auto').addEventListener('click', () => autoAction('/api/auto-send/start'));
 document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause'));
 document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
+loadUser();
 loadJob();
 loadCommands();
 

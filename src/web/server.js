@@ -5,6 +5,7 @@ const { SessionManager, normalizePhoneNumber } = require('./sessionManager');
 const { AutoSendScheduler } = require('./autoSendScheduler');
 const { CommandSettingsStore } = require('./commandSettings');
 const { BotDatabase, migrateLegacyJson } = require('./database');
+const auth = require('./auth');
 
 const app = express();
 const database = new BotDatabase();
@@ -12,8 +13,7 @@ const commandSettings = new CommandSettingsStore(database);
 const manager = new SessionManager({ commandSettings });
 const scheduler = new AutoSendScheduler(manager, { database });
 const PORT = Number(process.env.PORT || 3000);
-const COOKIE = 'wa_owner';
-const OWNER_TTL = 180 * 24 * 60 * 60 * 1000;
+const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 const rateBuckets = new Set();
 
 if (Buffer.from(process.env.WA_SESSION_ENCRYPTION_KEY || '', 'base64').length !== 32) {
@@ -28,31 +28,45 @@ app.use((req, res, next) => {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     next();
 });
 // 32kb: a custom command output alone may be 4,000 characters.
 app.use(express.json({ limit: '32kb' }));
 
-function ownerFor(req, res) {
-    let token = req.cookies?.[COOKIE];
-    if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-        token = crypto.randomBytes(32).toString('hex');
-        const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-        res.setHeader('Set-Cookie', COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + Math.floor(OWNER_TTL / 1000) + secure);
+function parseCookies(req) {
+    const cookies = {};
+    for (const part of (req.headers.cookie || '').split(';')) {
+        const index = part.indexOf('=');
+        if (index === -1) continue;
+        cookies[part.slice(0, index).trim()] = part.slice(index + 1).trim();
     }
-    return crypto.createHash('sha256').update(token).digest('hex');
+    return cookies;
 }
 
+// Dashboard access requires a Google login session. The pre-login
+// anonymous cookie no longer grants access; it is only read once during
+// the first login so that browser can claim its existing owner data.
 app.use((req, res, next) => {
-    const raw = req.headers.cookie || '';
-    const cookieValue = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith('wa_owner='));
-    const token = cookieValue?.slice('wa_owner='.length);
-    const match = token && /^[a-f0-9]{64}$/.test(token) ? [null, token] : null;
-    req.cookies = match ? { [COOKIE]: match[1] } : {};
-    req.ownerId = ownerFor(req, res);
+    req.cookies = parseCookies(req);
+    const anonymousToken = req.cookies.wa_owner;
+    req.anonymousOwnerId = /^[a-f0-9]{64}$/.test(anonymousToken || '')
+        ? crypto.createHash('sha256').update(anonymousToken).digest('hex')
+        : null;
+    const session = auth.resolveSession(database, req.cookies[auth.AUTH_COOKIE]);
+    req.ownerId = session?.ownerId || null;
+    req.user = session?.user || null;
     next();
 });
+
+function requireAuth(req, res, next) {
+    if (req.ownerId) return next();
+    return res.status(401).json({
+        error: 'Login Google diperlukan untuk mengakses dashboard.',
+        code: 'LOGIN_REQUIRED',
+        loginUrl: '/auth/google',
+    });
+}
 
 function sameOrigin(req, res, next) {
     const origin = req.get('origin');
@@ -94,6 +108,54 @@ setInterval(() => {
         for (const [key, bucket] of buckets) if (now > bucket.resetAt) buckets.delete(key);
     }
 }, 60_000).unref();
+
+app.get('/auth/google', rateLimit, (req, res) => {
+    if (req.ownerId) return res.redirect('/');
+    try {
+        return res.redirect(auth.beginLogin(database, req, req.anonymousOwnerId));
+    } catch (error) {
+        return res.redirect('/?error=' + encodeURIComponent(error.message));
+    }
+});
+
+app.get('/auth/google/callback', rateLimit, async (req, res) => {
+    if (req.query.error) {
+        return res.redirect('/?error=' + encodeURIComponent('Login Google dibatalkan.'));
+    }
+    try {
+        const { token } = await auth.handleCallback(database, {
+            code: req.query.code,
+            state: req.query.state,
+        });
+        res.setHeader('Set-Cookie', auth.sessionCookie(token));
+        return res.redirect('/');
+    } catch (error) {
+        console.error('[AUTH]', error.message);
+        return res.redirect('/?error=' + encodeURIComponent(error.message));
+    }
+});
+
+app.post('/auth/logout', sameOrigin, rateLimit, (req, res) => {
+    auth.destroySession(database, req.cookies[auth.AUTH_COOKIE]);
+    res.setHeader('Set-Cookie', auth.clearSessionCookie());
+    res.json({ ok: true });
+});
+
+app.get('/api/auth/me', (req, res) => {
+    if (!req.user) {
+        return res.status(401).json({
+            error: 'Belum login.',
+            code: 'LOGIN_REQUIRED',
+            googleConfigured: auth.isConfigured(),
+        });
+    }
+    return res.json({
+        user: { email: req.user.email, name: req.user.name, picture: req.user.picture },
+    });
+});
+
+// Everything else under /api/ requires the Google login session.
+app.use('/api/', requireAuth);
 
 app.get('/api/status', (req, res) => res.json(manager.getStatus(req.ownerId)));
 
@@ -183,7 +245,12 @@ app.post('/api/disconnect', sameOrigin, rateLimit, async (req, res) => {
     }
 });
 
-app.use(express.static(path.resolve(__dirname, '../../public'), {
+app.get(['/', '/index.html'], (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.sendFile(path.join(PUBLIC_DIR, req.ownerId ? 'index.html' : 'login.html'));
+});
+
+app.use(express.static(PUBLIC_DIR, {
     extensions: ['html'],
     etag: true,
     // The dashboard HTML/JS must revalidate on every load. Serving them with

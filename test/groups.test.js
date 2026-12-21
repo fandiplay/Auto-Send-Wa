@@ -12,7 +12,8 @@ process.env.WA_SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 process.env.NODE_ENV = 'production';
 
 const { AutoSendScheduler } = require('../src/web/autoSendScheduler');
-const { app, manager } = require('../src/web/server');
+const { app, manager, database } = require('../src/web/server');
+const auth = require('../src/web/auth');
 
 const ownerA = 'a'.repeat(64);
 const ownerB = 'b'.repeat(64);
@@ -123,9 +124,10 @@ test('concurrent group loads share one Baileys query', async () => {
     assert.equal(session.sock.calls, 2, 'a later refresh fetches fresh data');
 });
 
-test('HTTP: /api/status and /api/groups use the same cookie session; dashboard assets revalidate', async (t) => {
-    const token = 'c'.repeat(64);
-    const ownerId = crypto.createHash('sha256').update(token).digest('hex');
+test('HTTP: /api/status and /api/groups use the same login session; dashboard assets revalidate', async (t) => {
+    const ownerId = crypto.createHash('sha256').update('c'.repeat(64)).digest('hex');
+    auth.linkUser(database, { googleSub: 'sub-http-groups', email: 'groups@example.com', name: '', picture: '' }, ownerId);
+    const authToken = auth.createSession(database, ownerId, 'sub-http-groups');
     manager.sessions.set(ownerId, fakeSession(groupMap(4, 'HTTP')));
     t.after(() => manager.sessions.delete(ownerId));
 
@@ -133,7 +135,7 @@ test('HTTP: /api/status and /api/groups use the same cookie session; dashboard a
     t.after(() => server.close());
     await new Promise((resolve) => server.once('listening', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
-    const cookie = { cookie: `wa_owner=${token}` };
+    const cookie = { cookie: `wa_auth=${authToken}` };
 
     const status = await (await fetch(base + '/api/status', { headers: cookie })).json();
     assert.equal(status.status, 'connected');
@@ -144,12 +146,11 @@ test('HTTP: /api/status and /api/groups use the same cookie session; dashboard a
     assert.equal(groupsBody.groups.length, 4);
     assert.ok(groupsBody.groups.every((group) => group.name.startsWith('HTTP')));
 
-    // Another browser (different cookie) must not see those groups.
+    // Without a Google login session the API is locked, anonymous cookie or not.
     const stranger = await fetch(base + '/api/groups', { headers: { cookie: 'wa_owner=' + 'd'.repeat(64) } });
-    assert.equal(stranger.status, 409);
+    assert.equal(stranger.status, 401);
     const strangerBody = await stranger.json();
-    assert.equal(strangerBody.groups, null);
-    assert.equal(strangerBody.code, 'WHATSAPP_NOT_CONNECTED');
+    assert.equal(strangerBody.code, 'LOGIN_REQUIRED');
 
     // Regression: production dashboard assets were served with
     // max-age=3600, so browsers ran stale app.js after deploys.
