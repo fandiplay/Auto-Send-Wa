@@ -160,7 +160,7 @@ document.getElementById('start-auto').addEventListener('click', () => autoAction
 document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause'));
 document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
 loadJob();
-document.getElementById('refresh-groups').addEventListener('click', loadGroups);
+
 const originalRender = render;
 render = function(data) {
     originalRender(data);
