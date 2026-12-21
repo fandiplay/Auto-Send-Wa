@@ -61,7 +61,8 @@ class SessionManager {
         if (current?.reconnectTimer) clearTimeout(current.reconnectTimer);
         if (current?.sock) this.cleanupSocket(current.sock);
         if (current) this.sessions.delete(ownerId);
-        if (this.sessions.size >= MAX_SESSIONS) throw new Error('Kapasitas sesi bot sedang penuh. Coba lagi nanti.');
+        const activeSessions = [...this.sessions.values()].filter((item) => item.status !== 'disconnected').length;
+        if (activeSessions >= MAX_SESSIONS) throw new Error('Kapasitas sesi bot sedang penuh. Coba lagi nanti.');
         const session = {
             ownerId, phone, status: 'connecting', pairingCode: null, connectedAt: null,
             lastError: null, sock: null, reconnectTimer: null, attempts: 0, generation: 0,
