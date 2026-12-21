@@ -1,205 +1,82 @@
-# 🤖 Basic Bot WhatsApp
+# Auto-Send-Wa
 
-Bot WhatsApp modular berbasis [Baileys](https://github.com/whiskeysockets/Baileys) (Node.js). Mendukung command handler, konversi stiker, download TikTok tanpa watermark, rich HTML message, dan manajemen sesi otomatis dengan pairing code.
+WhatsApp bot modular berbasis Baileys dengan dashboard web untuk pairing code dan beberapa sesi WhatsApp terpisah.
 
----
+## Fitur
 
-## ✨ Fitur
+- Dashboard web Express untuk menghubungkan akun WhatsApp menggunakan pairing code.
+- Satu sesi per browser anonim; tidak ada registrasi akun.
+- Penyimpanan kredensial dan Signal keys terenkripsi AES-256-GCM.
+- Folder sesi terpisah dan permission file terbatas.
+- Reconnect otomatis per sesi.
+- Fitur bot lama tetap tersedia: command modular, TikTok downloader, stiker, audio sticker, moderasi grup, dan katalog produk.
+- Runner terminal lama tetap tersedia lewat `npm run cli`.
 
-- 🧩 **Modular command loader** — tambah command tinggal taruh file di `src/commands/`
-- 📦 **Download TikTok** — kirim link `tiktok.com` otomatis diunduh (video / slide foto)
-- 🎨 **Rich HTML message** — kirim pesan HTML yang dirender WhatsApp via `.send`
-- 🖼️ **Image → Sticker** — ubah gambar jadi stiker WebP langsung
-- 🔊 **Audio Sticker** — gabungkan animasi/foto WebP dengan audio dalam satu pesan khusus WhatsApp (`!saudio`)
-- 👥 **Manajemen grup** — kick / promote / demote (khusus admin, khusus grup)
-- 🛒 **List produk & harga** — katalog sederhana
-- 🔐 **Pairing code** — tidak perlu scan QR, cukup input nomor HP
-- 🔄 **Reconnect otomatis** — backoff 3s → 60s + deteksi conflict/restart/logout
+## Persyaratan
 
----
+- Node.js 20 atau lebih baru.
+- Akun WhatsApp yang akan ditautkan harus milik pengguna atau digunakan dengan izin pemiliknya.
+- Server dengan koneksi internet stabil dan storage persisten.
 
-## 📦 Instalasi
-
-Butuh **Node.js 18+**, **ffmpeg + ffprobe** (untuk `!saudio`) dan **cwebp** (untuk `!sticker`).
+## Menjalankan web dashboard
 
 ```bash
-# 1. Clone / masuk ke folder project
-cd Basic-bot-wa
-
-# 2. Install dependencies
 npm install
+cp .env.example .env
+openssl rand -base64 32
 ```
 
----
+Masukkan hasil perintah terakhir ke `WA_SESSION_ENCRYPTION_KEY` di environment server. Jangan commit key tersebut. Simpan backup key secara aman: tanpa key yang sama, sesi terenkripsi yang sudah tersimpan tidak dapat dibaca kembali.
 
-## 🚀 Menjalankan Bot
+Atur environment berikut pada process manager / hosting:
+
+- `PORT=3000`
+- `NODE_ENV=production`
+- `TRUST_PROXY=1` jika aplikasi berada di belakang reverse proxy tepercaya.
+- `WA_SESSIONS_DIR=./data/wa-sessions`
+- `WA_SESSION_ENCRYPTION_KEY=<base64-32-byte-key>`
+
+Jalankan:
 
 ```bash
-# Cara normal
-node index.js
-
-# Mode uji rich HTML
-node test-rich.js
+npm start
 ```
 
-### Pertama kali dijalankan
+Buka dashboard melalui domain HTTPS yang diarahkan ke port aplikasi. Gunakan HTTPS di reverse proxy; cookie browser hanya dikirim sebagai HttpOnly + Secure di production. Pastikan direktori `data/wa-sessions` berada pada disk persisten dan tidak dapat diakses publik.
 
-1. Bot akan meminta **nomor WhatsApp** (format `628xxx`, contoh `6281234567890`).
-2. Akan muncul **KODE PAIRING** di terminal (contoh: `ABCD-EFGH`).
-3. Di WhatsApp ponsel: **Menu → Perangkat Tertaut → Hubungkan perangkat → Tautkan dengan nomor telepon** → masukkan kode.
-4. Setelah terhubung, sesi tersimpan di folder `auth_session/` — mulai ulang tidak perlu pairing lagi.
+## Pairing
 
----
+1. Buka dashboard.
+2. Masukkan nomor dalam format internasional (contoh `62812...`).
+3. Tunggu pairing code tampil.
+4. Di WhatsApp, buka **Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon**.
+5. Masukkan pairing code dan tunggu status Connected.
 
-## 📖 Daftar Perintah
+Setiap browser mendapatkan token acak HttpOnly yang menjadi identitas sesi anonim. Token itu adalah satu-satunya cara browser tersebut mengelola sesi; menghapus cookie browser dapat membuat sesi lama tidak bisa dikelola lagi. Jangan membagikan browser profile atau pairing code.
 
-Prefix yang didukung: **`!`** **`.`** **`/`**
+## Menjalankan bot terminal lama
 
-### Command umum
-
-| Perintah | Alias | Fungsi |
-|---|---|---|
-| `!menu` | `help`, `commands` | Menampilkan daftar semua command |
-| `!send` | `sendhtml`, `rich`, `html` | Kirim pesan **rich HTML test** 🎨 |
-| `!produk` | `listproduk`, `harga`, `price`, `list` | Menampilkan list produk & harga |
-| `!sticker` | `s`, `stiker` | Ubah gambar jadi stiker (kirim gambar dengan caption / reply gambar) |
-| `!saudio` | `sa`, `stickeraudio`, `stikeraudio` | Buat sticker yang berisi audio; balas video bersuara atau gabungkan visual + audio |
-| `ping` / `.ping` | — | Cek status bot (`pong 🏓`) |
-| `halo` / `hai` / `hi` | — | Menampilkan prompt bantuan |
-| `produk` / `harga` / `list produk` | — | Menampilkan prompt list produk |
-
-### Command khusus admin (nomor di `src/config.js` → `adminNumbers`)
-
-| Perintah | Alias | Fungsi |
-|---|---|---|
-| `!balas 628xxx isi pesan` | `reply` | Admin membalas pesan ke nomor tertentu |
-| `!kick @member` | `remove` | Mengeluarkan member dari grup *(grup saja)* |
-| `!promote @member` | `promosi` | Menjadikan member sebagai admin *(grup saja)* |
-| `!demote @admin` | `turunkan` | Menurunkan admin jadi member *(grup saja)* |
-
-### Fitur otomatis
-
-| Fitur | Cara pakai |
-|---|---|
-| 📦 TikTok downloader | Cukup kirim link `tiktok.com/...` (video atau slide) |
-
----
-
-## ⚙️ Konfigurasi
-
-Edit **`src/config.js`**:
-
-```js
-const config = {
-    prefixes: ['!', '.', '/'],      // prefix command
-    adminNumbers: ['6281243062755'], // nomor admin (otomatis dinormalisasi ke 62xxx)
-};
+```bash
+npm run cli
 ```
 
-Edit **`src/commands/products.js`** untuk mengubah list produk:
+Runner terminal memakai folder `auth_session/` lama dan terpisah dari sesi web di `data/wa-sessions/`.
 
-```js
-const products = [
-    { name: 'Produk A', price: 'Rp10.000', description: 'Deskripsi produk A' },
-    // tambah produk di sini...
-];
+## Pengujian
+
+```bash
+npm test
 ```
 
-Edit **`src/commands/channel.js`** untuk mengisi link saluran (`ISI_LINK_KAMU`).
+## Catatan keamanan dan kompatibilitas
 
----
+- Baileys adalah library tidak resmi yang berkomunikasi dengan WhatsApp Web. Penggunaan otomatis dapat melanggar ketentuan WhatsApp atau menyebabkan pembatasan akun. Gunakan dengan tanggung jawab dan hindari pesan massal/spam.
+- Pairing code memberi akses perangkat tertaut ke akun WhatsApp. Tautkan hanya akun sendiri atau akun yang pemiliknya memberi izin.
+- Kredensial dan Signal keys disimpan terenkripsi dengan AES-256-GCM. Kunci enkripsi tidak disimpan bersama file sesi.
+- Tanpa login, kepemilikan sesi bergantung pada cookie anonim browser. Ini bukan sistem identitas akun yang dapat dipulihkan.
+- Untuk deployment publik, gunakan HTTPS, firewall, backup terenkripsi, pembatasan resource, serta monitoring. Tambahkan autentikasi dan kebijakan kuota sebelum membuka layanan ke publik secara luas.
+- `useMultiFileAuthState` tetap digunakan hanya pada runner CLI lama; web dashboard memakai encrypted custom auth store.
 
-## 🧩 Menambahkan Command Baru
+## Lisensi
 
-1. Buat file baru di `src/commands/`, misal `src/commands/kuis.js`:
-
-```js
-module.exports = {
-    name: 'kuis',
-    aliases: ['quiz'],
-    adminOnly: false,   // true = khusus admin
-    groupOnly: false,   // true = khusus grup
-    description: 'Menampilkan kuis.',
-    hidden: false,      // true = tidak muncul di !menu
-
-    async execute({ sock, msg, remoteJid, args, reply }) {
-        await reply({ text: '❓ Soal kuis ...' });
-        return true;
-    },
-};
-```
-
-2. Daftarkan di **`src/commands/index.js`**:
-
-```js
-const commandModules = [
-    require('./help'),
-    require('./products'),
-    require('./reply'),
-    require('./sticker'),
-    require('./richhtml'),
-    // require('./kuis'),   ← tambahkan di sini
-    ...require('./moderation'),
-];
-```
-
-3. Restart bot. Command langsung aktif.
-
-> 💡 **Context yang tersedia** di `execute()`: `sock`, `msg`, `remoteJid`, `rawMessage`, `args`, `senderNumber`, `senderNumbers`, `isAdmin`, `commandHandler`, `reply`.
-
----
-
-## 📁 Struktur Folder
-
-```
-Basic-bot-wa/
-├── index.js               # Entry point utama bot
-├── test-rich.js           # Entry point uji (sama, untuk testing rich HTML)
-├── package.json
-├── auth_session/          # Folder sesi WhatsApp (jangan dihapus jika ingin tetap login)
-├── auth_info_baileys/     # Folder sesi lama (sudah tidak dipakai)
-└── src/
-    ├── config.js          # Prefix & daftar admin
-    ├── commands/          # Semua command ada di sini
-    │   ├── index.js       # Command loader
-    │   ├── help.js        # !menu
-    │   ├── products.js    # !produk
-    │   ├── reply.js       # !balas (admin)
-    │   ├── sticker.js     # !sticker
-    │   ├── richhtml.js    # !send — rich HTML message 🎨
-    │   ├── channel.js     # !channel (saluran)
-    │   └── moderation.js  # !kick / !promote / !demote
-    ├── plugins/
-    │   └── tiktok.js      # Downloader TikTok otomatis
-    ├── lib/
-    │   └── ssstik.js      # Scraper SSSTik
-    └── utils/
-        └── message.js     # Helper ekstrak pesan/sender
-```
-
----
-
-## 🛠️ Troubleshooting
-
-| Masalah | Solusi |
-|---|---|
-| Bot minta pairing terus setiap start | Cek folder `auth_session/` ada & terisi. Jangan hapus kecuali mau login ulang. |
-| Error *conflict* (440) | Ada 2 koneksi (mis. `index.js` & `test-rich.js`) dipakai bersamaan. **Jalankan salah satu saja.** |
-| `❌ Session logout/rusak` | Hapus folder `auth_session/`, jalankan ulang, pairing lagi. |
-| Stiker gagal (`cwebp: not found`) | Install webp tools: `pkg install webp` (Termux) / `apt install webp` (Linux) / `brew install webp` (macOS). |
-| Kode pairing error | Pastikan internet stabil, nomor format `628xxx` tanpa `+` / spasi. |
-| TikTok gagal download | Link harus link public (bukan private). Coba lagi beberapa saat. |
-
----
-
-## ⚠️ Catatan Penting
-
-- **Jangan jalankan `index.js` dan `test-rich.js` bersamaan** — keduanya memakai folder sesi `auth_session/` yang sama, akan terjadi *conflict* (kode 440).
-- WhatsApp resmi **tidak mendukung bot otomatis**. Akun berisiko diblokir jika dipakai berlebihan → gunakan nomor **khusus bot / cadangan**.
-- `auth_session/` berisi kredensial login. **Jangan di-commit ke git / GitHub** (sudah ada di `.gitignore`).
-
----
-
-## 📄 Lisensi
-
-ISC — gunakan dan modifikasi dengan bijak. © Tertulis dengan ❤️ untuk komunitas.
+ISC.
