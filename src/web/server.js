@@ -38,7 +38,9 @@ function ownerFor(req, res) {
 
 app.use((req, res, next) => {
     const raw = req.headers.cookie || '';
-    const match = raw.match(/(?:^|;\\s*)wa_owner=([a-f0-9]{64})(?:;|$)/);
+    const cookieValue = raw.split(';').map((part) => part.trim()).find((part) => part.startsWith('wa_owner='));
+    const token = cookieValue?.slice('wa_owner='.length);
+    const match = token && /^[a-f0-9]{64}$/.test(token) ? [null, token] : null;
     req.cookies = match ? { [COOKIE]: match[1] } : {};
     req.ownerId = ownerFor(req, res);
     next();
