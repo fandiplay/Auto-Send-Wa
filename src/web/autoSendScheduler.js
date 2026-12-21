@@ -11,6 +11,7 @@ class AutoSendScheduler {
         this.manager = manager;
         this.jobs = new Map();
         this.timers = new Map();
+        this.cycles = new Map();
     }
 
     file(ownerId) { return path.join(ROOT, ownerId + '.json'); }
@@ -98,6 +99,7 @@ class AutoSendScheduler {
     async start(ownerId) {
         const job = this.jobs.get(ownerId);
         if (!job) throw new Error('Buat jadwal terlebih dahulu.');
+        if (job.status === 'running') throw new Error('Jadwal sudah berjalan.');
         const session = this.manager.sessions.get(ownerId);
         if (!session || session.status !== 'connected' || !session.sock) throw new Error('WhatsApp belum terhubung.');
         const available = await this.listGroups(ownerId);
@@ -111,7 +113,14 @@ class AutoSendScheduler {
         return this.publicJob(job, available);
     }
 
-    async runCycle(ownerId) {
+    runCycle(ownerId) {
+        if (this.cycles.has(ownerId)) return this.cycles.get(ownerId);
+        const cycle = this.performCycle(ownerId).finally(() => this.cycles.delete(ownerId));
+        this.cycles.set(ownerId, cycle);
+        return cycle;
+    }
+
+    async performCycle(ownerId) {
         const job = this.jobs.get(ownerId);
         if (!job || job.status !== 'running') return;
         const session = this.manager.sessions.get(ownerId);
