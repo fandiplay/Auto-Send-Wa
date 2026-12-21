@@ -60,7 +60,7 @@ class SessionManager {
         const session = {
             ownerId, phone, status: 'connecting', pairingCode: null, connectedAt: null,
             lastError: null, sock: null, reconnectTimer: null, attempts: 0, generation: 0,
-            pairingRef: null, pairingInProgress: false,
+            pairingRef: null, pairingInProgress: false, requiresPairing: true,
         };
         this.sessions.set(ownerId, session);
         await fs.mkdir(this.folder(ownerId), { recursive: true, mode: 0o700 });
@@ -131,6 +131,7 @@ class SessionManager {
                 if (generation !== session.generation) return;
                 if (update.connection === 'open') {
                     session.status = 'connected';
+                    session.requiresPairing = false;
                     session.pairingCode = null;
                     session.connectedAt = new Date().toISOString();
                     session.lastError = null;
@@ -268,7 +269,7 @@ class SessionManager {
                     ownerId: entry.name, phone: state.creds.me?.id?.split(':')[0] || '',
                     status: 'reconnecting', pairingCode: null, connectedAt: null, lastError: null,
                     sock: null, reconnectTimer: null, attempts: 0, generation: 0,
-                    pairingRef: null, pairingInProgress: false,
+                    pairingRef: null, pairingInProgress: false, requiresPairing: false,
                 };
                 this.sessions.set(entry.name, session);
                 this.connect(session, false).catch((error) => this.fail(session, error));
