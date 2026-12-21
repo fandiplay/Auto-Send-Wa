@@ -8,7 +8,6 @@ const codePanel = document.getElementById('pair-code');
 const codeValue = document.getElementById('code-value');
 const errorBox = document.getElementById('error');
 
-let polling = false;
 function render(data) {
     const labels = {
         not_connected: 'Belum terhubung',
@@ -38,7 +37,7 @@ async function refresh() {
     try {
         const data = await request('/api/status');
         render(data);
-        if (data.status === 'connected' && !groupsLoaded) loadGroups();
+        if (data.status === 'connected' && !groupsLoaded && !groupsLoading && Date.now() - lastGroupAttemptAt >= 15000) loadGroups();
     }
     catch (error) { errorBox.textContent = error.message; }
 }
@@ -67,10 +66,6 @@ disconnectButton.addEventListener('click', async () => {
         disconnectButton.disabled = false;
     }
 });
-refresh();
-setInterval(refresh, 2500);
-
-
 const groupList = document.getElementById('group-list');
 const autoMessage = document.getElementById('auto-message');
 const autoInterval = document.getElementById('auto-interval');
@@ -108,14 +103,24 @@ function renderGroups(groups) {
     }
 }
 let groupsLoaded = false;
-async function loadGroups() {
+let groupsLoading = false;
+let lastGroupAttemptAt = 0;
+async function loadGroups(force = false) {
+    if (groupsLoading) return;
+    if (!force && Date.now() - lastGroupAttemptAt < 15000) return;
+    groupsLoading = true;
+    lastGroupAttemptAt = Date.now();
+    groupList.textContent = 'Memuat daftar grup WhatsApp…';
     try {
         const data = await request('/api/groups');
+        if (!Array.isArray(data.groups)) throw new Error('Respons daftar grup tidak valid.');
         groupsLoaded = true;
-        renderGroups(data.groups || []);
+        renderGroups(data.groups);
     } catch (error) {
         groupsLoaded = false;
         groupList.textContent = 'Gagal memuat grup: ' + error.message + '. Tekan Muat ulang grup untuk mencoba lagi.';
+    } finally {
+        groupsLoading = false;
     }
 }
 function renderJob(job) {
@@ -158,7 +163,7 @@ async function autoAction(url, body = {}) {
         renderJob(data.job);
     } catch (error) { errorBox.textContent = error.message; }
 }
-document.getElementById('refresh-groups').addEventListener('click', loadGroups);
+document.getElementById('refresh-groups').addEventListener('click', () => loadGroups(true));
 document.getElementById('save-auto').addEventListener('click', async () => {
     await autoAction('/api/auto-send', {
         groupIds: selectedGroupIds(),
@@ -171,3 +176,7 @@ document.getElementById('pause-auto').addEventListener('click', () => autoAction
 document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
 loadJob();
 
+
+// Start polling only after all UI state and group-loading handlers are initialized.
+refresh();
+setInterval(refresh, 2500);
