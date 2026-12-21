@@ -101,9 +101,11 @@ function renderGroups(groups) {
         groupList.append(label);
     }
 }
+let groupsLoaded = false;
 async function loadGroups() {
     try {
         const data = await request('/api/groups');
+        groupsLoaded = true;
         renderGroups(data.groups || []);
     } catch (error) {
         groupList.textContent = error.message;
@@ -162,5 +164,5 @@ document.getElementById('refresh-groups').addEventListener('click', loadGroups);
 const originalRender = render;
 render = function(data) {
     originalRender(data);
-    if (data.status === 'connected') loadGroups();
+    if (data.status === 'connected' && !groupsLoaded) loadGroups();
 };
