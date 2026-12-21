@@ -248,7 +248,7 @@ function renderJob(job) {
         ' · Jeda: ' + formatDuration(job.intervalMs) +
         (job.nextRunAt ? ' · Siklus berikutnya: ' + new Date(job.nextRunAt).toLocaleString('id-ID') : '');
     autoHistory.replaceChildren();
-    for (const item of [...(job.history || [])].reverse()) {
+    for (const item of [...(job.history || [])].reverse().slice(0, 100)) {
         const line = document.createElement('div');
         const group = (job.groups || []).find((entry) => entry.id === item.groupId);
         line.textContent = new Date(item.at).toLocaleString('id-ID') + ' — ' +
@@ -308,7 +308,7 @@ function resetCustomForm() {
     customDescription.value = '';
     customOutput.value = '';
     customEnabled.checked = true;
-    saveCustomButton.textContent = 'Tambah custom command';
+    saveCustomButton.innerHTML = '<svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-plus"/></svg> Tambah';
     cancelCustomButton.style.display = 'none';
 }
 function renderCustomCommands(custom) {
@@ -328,21 +328,21 @@ function renderCustomCommands(custom) {
         const editButton = document.createElement('button');
         editButton.type = 'button';
         editButton.className = 'secondary small-btn';
-        editButton.textContent = 'Edit';
+        editButton.innerHTML = '<svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-pen"/></svg> Edit';
         editButton.addEventListener('click', () => {
             editingCustomId = command.id;
             customTrigger.value = command.trigger;
             customDescription.value = command.description || '';
             customOutput.value = command.output;
             customEnabled.checked = command.enabled;
-            saveCustomButton.textContent = 'Simpan perubahan';
+            saveCustomButton.innerHTML = '<svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-floppy-disk"/></svg> Simpan perubahan';
             cancelCustomButton.style.display = '';
             commandsStatus.textContent = 'Mengedit ' + command.trigger + '.';
         });
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.className = 'secondary small-btn';
-        deleteButton.textContent = 'Hapus';
+        deleteButton.innerHTML = '<svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-trash"/></svg> Hapus';
         deleteButton.addEventListener('click', async () => {
             if (typeof confirm === 'function' && !confirm('Hapus custom command ' + command.trigger + '?')) return;
             try {

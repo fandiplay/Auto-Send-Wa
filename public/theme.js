@@ -6,7 +6,7 @@
         document.documentElement.dataset.theme = theme;
         var btn = document.getElementById('theme-toggle');
         if (btn) {
-            btn.textContent = theme === 'dark' ? '☀' : '☾';
+            btn.innerHTML = '<svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-' + (theme === 'dark' ? 'sun' : 'moon') + '"/></svg>';
             btn.setAttribute('aria-label', theme === 'dark' ? 'Mode terang' : 'Mode gelap');
         }
     }

@@ -126,3 +126,8 @@ header>b{width:auto;font-size:17px}
 main{padding-top:16px}
 .brand .icon-btn{vertical-align:middle;margin-left:8px}
 }
+
+/* Log riwayat: kotak gulir terbatas */
+.history{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:12px 14px;scrollbar-width:thin;overflow-wrap:anywhere}
+.history:empty{display:none}
+.fa-icon{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.12em}

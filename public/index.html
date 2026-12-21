@@ -7,22 +7,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app-theme.css?v=20261221-header">
-<script src="/theme.js?v=20261221-header"></script>
+<link rel="stylesheet" href="/app-theme.css?v=20261221-fa">
+<script src="/theme.js?v=20261221-fa"></script>
 </head>
 <body>
 <header>
   <b>Auto-Send-Wa</b>
   <nav aria-label="Halaman">
-    <a href="#pairing" data-page="pairing">Pairing</a>
-    <a href="#auto-send" data-page="auto-send">Auto Send</a>
-    <a href="#admin" data-page="admin">Admin</a>
+    <a href="#pairing" data-page="pairing"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-link"/></svg> Pairing</a>
+    <a href="#auto-send" data-page="auto-send"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-paper-plane"/></svg> Auto Send</a>
+    <a href="#admin" data-page="admin"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-screwdriver-wrench"/></svg> Admin</a>
   </nav>
   <div class="head-right">
     <span id="user-email"></span>
     <img id="user-picture" alt="" width="34" height="34" style="display:none">
-    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Mode gelap" title="Mode gelap/terang">☾</button>
-    <button id="logout-button" class="icon-btn" type="button" aria-label="Logout" title="Logout">⏻</button>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Mode gelap" title="Mode gelap/terang"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-moon"/></svg></button>
+    <button id="logout-button" class="icon-btn" type="button" aria-label="Logout" title="Logout"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-right-from-bracket"/></svg></button>
   </div>
 </header>
 <main>
@@ -34,8 +34,8 @@
     <label for="phone">Nomor WhatsApp</label>
     <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="628123456789" maxlength="18" required>
     <div class="actions">
-    <button id="pair-button" type="submit">Buat Pairing Code</button>
-    <button id="disconnect-button" type="button">Putuskan sesi</button>
+    <button id="pair-button" type="submit"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-key"/></svg> Buat Pairing Code</button>
+    <button id="disconnect-button" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-plug-circle-xmark"/></svg> Putuskan sesi</button>
     </div>
   </form>
   <div id="pair-code" class="code"><span class="hint">Pairing code</span><strong id="code-value">--------</strong><span class="hint">WA → Perangkat tertaut → Tautkan dengan nomor telepon</span></div>
@@ -46,7 +46,7 @@
   <h1>Auto Send</h1>
   <div class="field-head">
     <label for="group-search">Grup <span class="muted" id="group-count">(maks. 5)</span></label>
-    <button id="refresh-groups" type="button">Muat ulang grup</button>
+    <button id="refresh-groups" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-rotate"/></svg> Muat ulang grup</button>
   </div>
   <input type="search" id="group-search" placeholder="Cari nama grup…" autocomplete="off" enterkeyhint="search">
   <div id="group-list" class="group-list" aria-live="polite"><span class="muted">Hubungkan WhatsApp dulu.</span></div>
@@ -63,10 +63,10 @@
   </select>
 
   <div class="actions">
-    <button id="save-auto" type="button">Simpan</button>
-    <button id="start-auto" type="button">Start</button>
-    <button id="pause-auto" type="button">Pause</button>
-    <button id="stop-auto" type="button">Stop</button>
+    <button id="save-auto" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-floppy-disk"/></svg> Simpan</button>
+    <button id="start-auto" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-play"/></svg> Start</button>
+    <button id="pause-auto" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-pause"/></svg> Pause</button>
+    <button id="stop-auto" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-stop"/></svg> Stop</button>
   </div>
   <div id="auto-status" class="job-meta" aria-live="polite">Belum ada jadwal.</div>
   <div id="auto-history" class="history"></div>
@@ -76,7 +76,7 @@
   <h1>Admin</h1>
   <h2>Command bawaan</h2>
   <div id="builtin-list" class="command-list" aria-live="polite"><span class="muted">Memuat…</span></div>
-  <button id="save-builtins" type="button">Simpan filter</button>
+  <button id="save-builtins" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-filter"/></svg> Simpan filter</button>
 
   <hr>
   <h2>Custom command</h2>
@@ -90,13 +90,13 @@
   <textarea id="custom-output" maxlength="4000" placeholder="Pesan balasan bot…"></textarea>
   <div class="checkline"><input id="custom-enabled" type="checkbox" checked><label for="custom-enabled">Aktif</label></div>
   <div class="actions">
-    <button id="save-custom" type="button">Tambah</button>
-    <button id="cancel-custom" type="button" style="display:none">Batal</button>
+    <button id="save-custom" type="button"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-plus"/></svg> Tambah</button>
+    <button id="cancel-custom" type="button" style="display:none"><svg class="fa-icon" aria-hidden="true"><use href="/icons.svg#fa-xmark"/></svg> Batal</button>
   </div>
   <div id="commands-status" class="job-meta" aria-live="polite"></div>
 </section>
 
 </main>
-<script src="/app.js?v=20261221-header" defer></script>
+<script src="/app.js?v=20261221-fa" defer></script>
 </body>
 </html>
