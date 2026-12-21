@@ -10,6 +10,7 @@ Bot WhatsApp modular berbasis [Baileys](https://github.com/whiskeysockets/Bailey
 - 📦 **Download TikTok** — kirim link `tiktok.com` otomatis diunduh (video / slide foto)
 - 🎨 **Rich HTML message** — kirim pesan HTML yang dirender WhatsApp via `.send`
 - 🖼️ **Image → Sticker** — ubah gambar jadi stiker WebP langsung
+- 🔊 **Audio Sticker** — gabungkan animasi/foto WebP dengan audio dalam satu pesan khusus WhatsApp (`!saudio`)
 - 👥 **Manajemen grup** — kick / promote / demote (khusus admin, khusus grup)
 - 🛒 **List produk & harga** — katalog sederhana
 - 🔐 **Pairing code** — tidak perlu scan QR, cukup input nomor HP
@@ -19,7 +20,7 @@ Bot WhatsApp modular berbasis [Baileys](https://github.com/whiskeysockets/Bailey
 
 ## 📦 Instalasi
 
-Butuh **Node.js 18+** dan **ffmpeg** (untuk stiker, lihat bagian Troubleshooting).
+Butuh **Node.js 18+**, **ffmpeg + ffprobe** (untuk `!saudio`) dan **cwebp** (untuk `!sticker`).
 
 ```bash
 # 1. Clone / masuk ke folder project
@@ -62,6 +63,7 @@ Prefix yang didukung: **`!`** **`.`** **`/`**
 | `!send` | `sendhtml`, `rich`, `html` | Kirim pesan **rich HTML test** 🎨 |
 | `!produk` | `listproduk`, `harga`, `price`, `list` | Menampilkan list produk & harga |
 | `!sticker` | `s`, `stiker` | Ubah gambar jadi stiker (kirim gambar dengan caption / reply gambar) |
+| `!saudio` | `sa`, `stickeraudio`, `stikeraudio` | Buat sticker yang berisi audio; balas video bersuara atau gabungkan visual + audio |
 | `ping` / `.ping` | — | Cek status bot (`pong 🏓`) |
 | `halo` / `hai` / `hi` | — | Menampilkan prompt bantuan |
 | `produk` / `harga` / `list produk` | — | Menampilkan prompt list produk |
