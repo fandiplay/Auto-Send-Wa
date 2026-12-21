@@ -109,7 +109,7 @@ test('allowlist rejects Google accounts that are not listed', async () => {
     }
 });
 
-test('frontend: first dashboard load after Google login reloads exactly once', async () => {
+test('frontend: ?login=success immediately replaces to clean root', async () => {
     const vm = require('vm');
     const elements = new Map();
     const element = () => ({
@@ -117,9 +117,7 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
         addEventListener() {}, removeAttribute() {}, setAttribute() {},
         querySelectorAll: () => [],
     });
-    let reloads = 0;
-    let replacedUrl = null;
-    let reloadDelay = null;
+    const replacedUrls = [];
     const context = vm.createContext({
         document: {
             getElementById: (id) => {
@@ -129,8 +127,10 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
             createElement: () => element(),
         },
         window: {
-            location: { search: '?login=success', reload: () => { reloads += 1; } },
-            history: { replaceState: (_state, _title, url) => { replacedUrl = url; } },
+            location: {
+                search: '?login=success',
+                replace: (url) => { replacedUrls.push(url); },
+            },
         },
         fetch: async (url) => ({
             ok: true,
@@ -144,7 +144,6 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
                         : { job: null }),
         }),
         setInterval: () => 1,
-        setTimeout: (fn, delay) => { reloadDelay = delay; fn(); return 1; },
         URLSearchParams,
         console,
     });
@@ -153,9 +152,7 @@ test('frontend: first dashboard load after Google login reloads exactly once', a
         context,
     );
     for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
-    assert.equal(reloads, 1, 'dashboard reloads once to fetch fresh data');
-    assert.equal(reloadDelay, 1000, 'reload waits one second on the dashboard');
-    assert.equal(replacedUrl, '/', 'login marker stripped so reload cannot loop');
+    assert.deepEqual(replacedUrls, ['/'], 'immediate fresh navigation to clean root, exactly once');
 });
 
 test('logout destroys the login session', async (t) => {

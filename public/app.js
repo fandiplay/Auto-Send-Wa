@@ -1,3 +1,12 @@
+// Right after Google login the browser lands on /?login=success, where
+// Chrome may render the dashboard in desktop layout / with stale data.
+// Immediately replace it with the clean root URL: a fresh navigation to
+// / re-fetches everything with the new session cookie, and without the
+// marker this can never loop.
+if (typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('login') === 'success') {
+    window.location.replace('/');
+}
 const form = document.getElementById('pair-form');
 const phone = document.getElementById('phone');
 const pairButton = document.getElementById('pair-button');
@@ -73,16 +82,6 @@ async function request(url, options = {}) {
 async function loadUser() {
     try {
         const { user } = await request('/api/auth/me');
-        // First dashboard load right after Google login: reload once so
-        // Chrome re-fetches status/groups/commands with the new session
-        // cookie instead of showing stale pre-login data. The marker is
-        // stripped before reloading, so this can never loop.
-        if (typeof window !== 'undefined'
-            && new URLSearchParams(window.location.search).get('login') === 'success') {
-            window.history.replaceState(null, '', '/');
-            setTimeout(() => window.location.reload(), 1000);
-            return;
-        }
         const email = document.getElementById('user-email');
         const picture = document.getElementById('user-picture');
         if (email) email.textContent = user.email;
