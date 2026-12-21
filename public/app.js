@@ -195,6 +195,137 @@ async function autoAction(url, body = {}) {
         renderJob(data.job);
     } catch (error) { errorBox.textContent = error.message; }
 }
+const builtinList = document.getElementById('builtin-list');
+const customList = document.getElementById('custom-list');
+const commandsStatus = document.getElementById('commands-status');
+const customTrigger = document.getElementById('custom-trigger');
+const customDescription = document.getElementById('custom-description');
+const customOutput = document.getElementById('custom-output');
+const customEnabled = document.getElementById('custom-enabled');
+const saveCustomButton = document.getElementById('save-custom');
+const cancelCustomButton = document.getElementById('cancel-custom');
+let editingCustomId = null;
+let customCommands = [];
+
+function renderBuiltins(builtins) {
+    builtinList.replaceChildren();
+    for (const command of builtins) {
+        const label = document.createElement('label');
+        label.className = 'group-option';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = command.name;
+        checkbox.checked = command.enabled;
+        const name = document.createElement('span');
+        const badges = [command.adminOnly ? 'khusus admin' : '', command.groupOnly ? 'khusus grup' : '']
+            .filter(Boolean).join(', ');
+        name.textContent = '!' + command.name + ' — ' + (command.description || '')
+            + (badges ? ' (' + badges + ')' : '');
+        label.append(checkbox, name);
+        builtinList.append(label);
+    }
+}
+function resetCustomForm() {
+    editingCustomId = null;
+    customTrigger.value = '';
+    customDescription.value = '';
+    customOutput.value = '';
+    customEnabled.checked = true;
+    saveCustomButton.textContent = 'Tambah custom command';
+    cancelCustomButton.style.display = 'none';
+}
+function renderCustomCommands(custom) {
+    customCommands = custom;
+    customList.replaceChildren();
+    if (!custom.length) {
+        customList.textContent = 'Belum ada custom command. Buat lewat form di bawah, contoh trigger !produk.';
+        return;
+    }
+    for (const command of custom) {
+        const row = document.createElement('div');
+        row.className = 'custom-row';
+        const info = document.createElement('span');
+        info.className = 'grow';
+        info.textContent = command.trigger + (command.enabled ? '' : ' (nonaktif)')
+            + (command.description ? ' — ' + command.description : '');
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'secondary small-btn';
+        editButton.textContent = 'Edit';
+        editButton.addEventListener('click', () => {
+            editingCustomId = command.id;
+            customTrigger.value = command.trigger;
+            customDescription.value = command.description || '';
+            customOutput.value = command.output;
+            customEnabled.checked = command.enabled;
+            saveCustomButton.textContent = 'Simpan perubahan';
+            cancelCustomButton.style.display = '';
+            commandsStatus.textContent = 'Mengedit ' + command.trigger + '.';
+        });
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'secondary small-btn';
+        deleteButton.textContent = 'Hapus';
+        deleteButton.addEventListener('click', async () => {
+            if (typeof confirm === 'function' && !confirm('Hapus custom command ' + command.trigger + '?')) return;
+            try {
+                await request('/api/commands/custom/' + encodeURIComponent(command.id), { method: 'DELETE' });
+                if (editingCustomId === command.id) resetCustomForm();
+                commandsStatus.textContent = 'Custom command ' + command.trigger + ' dihapus.';
+                await loadCommands();
+            } catch (error) { commandsStatus.textContent = error.message; }
+        });
+        row.append(info, editButton, deleteButton);
+        customList.append(row);
+    }
+}
+async function loadCommands() {
+    try {
+        const data = await request('/api/commands');
+        renderBuiltins(data.builtins || []);
+        renderCustomCommands(data.custom || []);
+    } catch (error) {
+        commandsStatus.textContent = 'Gagal memuat pengaturan command: ' + error.message;
+    }
+}
+document.getElementById('save-builtins').addEventListener('click', async () => {
+    const enabled = {};
+    for (const checkbox of builtinList.querySelectorAll('input[type="checkbox"]')) {
+        enabled[checkbox.value] = checkbox.checked;
+    }
+    try {
+        const data = await request('/api/commands/builtins', {
+            method: 'PUT',
+            body: JSON.stringify({ enabled }),
+        });
+        renderBuiltins(data.builtins || []);
+        commandsStatus.textContent = 'Filter command disimpan. Berlaku langsung untuk sesi WhatsApp-mu.';
+    } catch (error) { commandsStatus.textContent = error.message; }
+});
+saveCustomButton.addEventListener('click', async () => {
+    const body = {
+        trigger: customTrigger.value.trim(),
+        description: customDescription.value.trim(),
+        output: customOutput.value.trim(),
+        enabled: customEnabled.checked,
+    };
+    try {
+        const data = editingCustomId
+            ? await request('/api/commands/custom/' + encodeURIComponent(editingCustomId), {
+                method: 'PUT', body: JSON.stringify(body),
+            })
+            : await request('/api/commands/custom', {
+                method: 'POST', body: JSON.stringify(body),
+            });
+        commandsStatus.textContent = 'Custom command ' + data.command.trigger + ' disimpan.';
+        resetCustomForm();
+        await loadCommands();
+    } catch (error) { commandsStatus.textContent = error.message; }
+});
+cancelCustomButton.addEventListener('click', () => {
+    resetCustomForm();
+    commandsStatus.textContent = '';
+});
 refreshGroupsButton.addEventListener('click', () => loadGroups(true));
 document.getElementById('save-auto').addEventListener('click', async () => {
     await autoAction('/api/auto-send', {
@@ -207,6 +338,7 @@ document.getElementById('start-auto').addEventListener('click', () => autoAction
 document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause'));
 document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
 loadJob();
+loadCommands();
 
 
 // Start polling only after all UI state and group-loading handlers are initialized.

@@ -3,20 +3,29 @@ module.exports = {
     aliases: ['help', 'commands'],
     description: 'Menampilkan daftar perintah.',
 
-    async execute({ reply, commandHandler, isAdmin }) {
+    async execute({ reply, commandHandler, isAdmin, settings }) {
         const commands = commandHandler
             .getCommands()
             .filter(cmd => !cmd.hidden)
             .filter(cmd => !cmd.adminOnly || isAdmin)
+            .filter(cmd => !settings || settings.builtins?.[cmd.name] !== false)
             .filter((cmd, index, arr) =>
                 arr.findIndex(item => item.name === cmd.name) === index
             );
 
-        const list = commands
+        const builtinList = commands
             .map(cmd =>
 `• *!${cmd.name}*
-> ${cmd.description || 'Tidak ada deskripsi.'}`)
-            .join('\n\n');
+> ${cmd.description || 'Tidak ada deskripsi.'}`);
+
+        const customList = (settings?.custom || [])
+            .filter(cmd => cmd.enabled)
+            .map(cmd =>
+`• *${cmd.trigger}*
+> ${cmd.description || 'Perintah khusus dari admin.'}`);
+
+        const list = [...builtinList, ...customList].join('\n\n');
+        const total = builtinList.length + customList.length;
 
         const text = `
 ╭─────────────────────╮
@@ -27,13 +36,13 @@ Selamat datang 👋
 
 Berikut daftar command yang tersedia.
 
-${list}
+${list || 'Belum ada command yang diaktifkan admin.'}
 
 ━━━━━━━━━━━━━━━━━━━━
 
 📌 *Informasi*
-> Prefix : *!* *.* */*
-> Total Command : *${commands.length}*
+> Prefix : *!* *.* */* (custom bisa juga *#*)
+> Total Command : *${total}*
 > Status : 🟢 Online
 
 ━━━━━━━━━━━━━━━━━━━━

@@ -9,7 +9,8 @@ WhatsApp bot modular berbasis Baileys dengan dashboard web untuk pairing code da
 - Penyimpanan kredensial dan Signal keys terenkripsi AES-256-GCM.
 - Folder sesi terpisah dan permission file terbatas.
 - Reconnect otomatis per sesi.
-- Fitur bot lama tetap tersedia: command modular, TikTok downloader, stiker, audio sticker, moderasi grup, dan katalog produk.
+- Fitur bot lama tetap tersedia: command modular, TikTok downloader, stiker, audio sticker, dan moderasi grup.
+- Admin command per sesi: aktif/nonaktifkan command bawaan dari dashboard, plus custom command bebas (trigger seperti `!produk` atau `#cara` dengan output yang diatur admin). `!produk` dan `!send` bawaan sudah dihapus dan bisa dibuat ulang sebagai custom command.
 - Auto Send: pilih maksimal 5 grup, tulis pesan teks, atur jeda 5 menit hingga 30 hari, lalu Start / Pause / Stop.
 - Riwayat pengiriman per grup dan penyimpanan jadwal di disk persisten.
 - Runner terminal lama tetap tersedia lewat `npm run cli`.
@@ -37,6 +38,7 @@ Atur environment berikut pada process manager / hosting:
 - `TRUST_PROXY=1` jika aplikasi berada di belakang reverse proxy tepercaya.
 - `WA_SESSIONS_DIR=./data/wa-sessions`
 - `WA_AUTOSEND_DIR=./data/wa-autosend` (opsional; penyimpanan jadwal Auto Send)
+- `WA_COMMANDS_DIR=./data/wa-commands` (opsional; filter command dan custom command per sesi)
 - `WA_MAX_SESSIONS=25` (batas sesi anonim aktif; sesuaikan dengan kapasitas server)
 - `WA_SESSION_ENCRYPTION_KEY=<base64-32-byte-key>`
 
@@ -63,6 +65,12 @@ Setiap browser mendapatkan token acak HttpOnly yang menjadi identitas sesi anoni
 Setelah WhatsApp terhubung, dashboard memuat daftar grup yang diikuti akun. Pilih maksimal lima grup, tulis pesan teks, atur jeda minimal lima menit (maksimal 30 hari), simpan jadwal, lalu tekan **Start**. Setiap siklus mengirim pesan ke seluruh grup pilihan; jeda dihitung setelah satu siklus selesai. Jadwal disimpan di `data/wa-autosend/` dan dipulihkan sebagai **Paused** setelah server restart agar pengiriman tidak berjalan tanpa pemeriksaan ulang. Riwayat terakhir disimpan untuk tiap jadwal.
 
 Gunakan hanya pada grup yang memang menyetujui pesan otomatis. Batas lima grup bukan pengganti persetujuan penerima.
+
+## Admin — Filter & Custom Command
+
+Di panel **Admin — Filter & Custom Command**, centang command bawaan yang boleh dipakai user lalu tekan **Simpan filter command**. Command yang tidak dicentang tidak direspons bot dan tidak muncul di `!menu`. Command khusus admin (mis. moderasi) tetap hanya bisa dipakai admin bot walaupun dicentang.
+
+Custom command dibuat dengan trigger berawalan `!`, `.`, `/`, atau `#` diikuti nama bebas, contoh `!produk` atau `#cara`, beserta output pesan dan deskripsi opsional untuk `!menu`. Trigger tidak boleh bentrok dengan command bawaan atau custom command lain. Maksimal 50 custom command per sesi, output maksimal 4.000 karakter. Pengaturan disimpan per sesi di `data/wa-commands/` dan berlaku langsung tanpa restart.
 
 ## Menjalankan bot terminal lama
 

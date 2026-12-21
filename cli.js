@@ -224,9 +224,6 @@ async function startBot() {
             if (['halo', 'hai', 'hi'].includes(rawMessage.toLowerCase())) {
                 return await sock.sendMessage(remoteJid, { text: 'Halo! Ketik *!menu* untuk melihat daftar perintah.' }, { quoted: msg });
             }
-            if (['produk', 'harga', 'list produk'].includes(rawMessage.toLowerCase())) {
-                return await sock.sendMessage(remoteJid, { text: 'Ketik *!produk* untuk melihat list produk dan harga.' }, { quoted: msg });
-            }
             await tiktokPlugin(sock, msg, remoteJid, rawMessage);
         } catch (error) {
             console.error('[❌] Error saat memproses pesan:', error?.message || error);

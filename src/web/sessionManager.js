@@ -43,9 +43,10 @@ function safeStatus(session) {
 }
 
 class SessionManager {
-    constructor() {
+    constructor(options = {}) {
         this.sessions = new Map();
         this.revisionGuard = createRevisionGuard();
+        this.commandSettings = options.commandSettings || null;
     }
 
     folder(ownerId) {
@@ -169,13 +170,14 @@ class SessionManager {
                             msg.message.videoMessage?.caption ||
                             ''
                         ).trim();
-                        if (await commandHandler.handle(sock, msg)) continue;
-                        if (rawMessage.toLowerCase() === 'ping') {
+                        const settings = this.commandSettings
+                            ? await this.commandSettings.settingsFor(session.ownerId)
+                            : null;
+                        if (await commandHandler.handle(sock, msg, { settings })) continue;
+                        if (rawMessage.toLowerCase() === 'ping' && settings?.builtins?.ping !== false) {
                             await sock.sendMessage(remoteJid, { text: 'pong 🏓' }, { quoted: msg });
-                        } else if (['halo', 'hai', 'hi'].includes(rawMessage.toLowerCase())) {
+                        } else if (['halo', 'hai', 'hi'].includes(rawMessage.toLowerCase()) && settings?.builtins?.halo !== false) {
                             await sock.sendMessage(remoteJid, { text: 'Halo! Ketik *!menu* untuk melihat daftar perintah.' }, { quoted: msg });
-                        } else if (['produk', 'harga', 'list produk'].includes(rawMessage.toLowerCase())) {
-                            await sock.sendMessage(remoteJid, { text: 'Ketik *!produk* untuk melihat list produk dan harga.' }, { quoted: msg });
                         } else {
                             await tiktokPlugin(sock, msg, remoteJid, rawMessage);
                         }

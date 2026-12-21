@@ -1,13 +1,13 @@
 const { prefixes, adminNumbers } = require('../config');
 const { getMessageText, getSenderNumbers, isGroupJid } = require('../utils/message');
 
+// Built-in commands only. !produk / !send used to live here; they are now
+// admin-defined custom commands from the dashboard (see commandSettings).
 const commandModules = [
     require('./help'),
-    require('./products'),
     require('./reply'),
     require('./sticker'),
     require('./saudio'),
-    require('./richhtml'),
     ...require('./moderation'),
 ];
 
@@ -26,10 +26,29 @@ class CommandHandler {
         return [...new Set(this.commands.values())];
     }
 
-    async handle(sock, msg) {
+    async handle(sock, msg, options = {}) {
         const remoteJid = msg.key.remoteJid;
         const rawMessage = getMessageText(msg.message);
         if (!rawMessage) return false;
+        // Per-owner dashboard settings; absent (CLI runner) means every
+        // built-in is enabled and there are no custom commands.
+        const settings = options.settings || null;
+
+        // Custom commands match their exact trigger (prefix included, e.g.
+        // "!produk" or "#cara") before built-in parsing, because their
+        // prefix may not be one of the built-in prefixes.
+        const firstToken = rawMessage.trim().split(/\s+/)[0].toLowerCase();
+        const custom = (settings?.custom || []).find(
+            (item) => item.trigger.toLowerCase() === firstToken,
+        );
+        if (custom) {
+            if (custom.enabled) {
+                await sock.sendMessage(remoteJid, { text: custom.output }, { quoted: msg });
+            }
+            // Disabled custom commands are consumed silently instead of
+            // falling through to other auto-reply plugins.
+            return true;
+        }
 
         const prefix = prefixes.find((item) => rawMessage.startsWith(item));
         if (!prefix) return false;
@@ -37,6 +56,8 @@ class CommandHandler {
         const [commandName, ...args] = rawMessage.slice(prefix.length).trim().split(/\s+/);
         const command = this.commands.get((commandName || '').toLowerCase());
         if (!command) return false;
+
+        if (settings && settings.builtins?.[command.name] === false) return true;
 
         const senderNumbers = await getSenderNumbers(sock, msg);
         const senderNumber = senderNumbers[0] || '';
@@ -65,6 +86,7 @@ class CommandHandler {
                 senderNumbers,
                 isAdmin,
                 commandHandler: this,
+                settings,
                 reply,
             });
         } catch (error) {
@@ -76,3 +98,4 @@ class CommandHandler {
 }
 
 module.exports = new CommandHandler(commandModules);
+module.exports.CommandHandler = CommandHandler;

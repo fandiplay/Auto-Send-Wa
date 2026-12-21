@@ -210,7 +210,10 @@ function loadDashboard({ groupsResponse }) {
         'status-dot', 'pair-code', 'code-value', 'error', 'group-list',
         'group-count', 'refresh-groups', 'auto-message', 'auto-interval',
         'auto-status', 'auto-history', 'save-auto', 'start-auto',
-        'pause-auto', 'stop-auto',
+        'pause-auto', 'stop-auto', 'builtin-list', 'custom-list',
+        'commands-status', 'custom-trigger', 'custom-description',
+        'custom-output', 'custom-enabled', 'save-custom', 'cancel-custom',
+        'save-builtins',
     ];
     const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
     const calls = [];
@@ -221,6 +224,7 @@ function loadDashboard({ groupsResponse }) {
         });
         if (url === '/api/status') return respond(true, { status: 'connected', phone: '628123456789' });
         if (url === '/api/auto-send') return respond(true, { job: null });
+        if (url === '/api/commands') return respond(true, { builtins: [], custom: [] });
         if (url === '/api/groups') return groupsResponse(respond);
         throw new Error('unexpected fetch ' + url);
     };

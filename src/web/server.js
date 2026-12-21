@@ -3,9 +3,11 @@ const crypto = require('crypto');
 const path = require('path');
 const { SessionManager, normalizePhoneNumber } = require('./sessionManager');
 const { AutoSendScheduler } = require('./autoSendScheduler');
+const { CommandSettingsStore } = require('./commandSettings');
 
 const app = express();
-const manager = new SessionManager();
+const commandSettings = new CommandSettingsStore();
+const manager = new SessionManager({ commandSettings });
 const scheduler = new AutoSendScheduler(manager);
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE = 'wa_owner';
@@ -27,7 +29,8 @@ app.use((req, res, next) => {
     res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     next();
 });
-app.use(express.json({ limit: '8kb' }));
+// 32kb: a custom command output alone may be 4,000 characters.
+app.use(express.json({ limit: '32kb' }));
 
 function ownerFor(req, res) {
     let token = req.cookies?.[COOKIE];
@@ -107,6 +110,33 @@ app.get('/api/groups', groupsRateLimit, async (req, res) => {
     }
 });
 
+// Command filter + admin custom commands, scoped to the same cookie-derived
+// owner as the WhatsApp session, so each dashboard only edits its own bot.
+app.get('/api/commands', async (req, res) => {
+    try { res.json(await commandSettings.publicSettings(req.ownerId)); }
+    catch (error) { res.status(500).json({ error: 'Gagal membaca pengaturan command.' }); }
+});
+
+app.put('/api/commands/builtins', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json(await commandSettings.updateBuiltins(req.ownerId, req.body?.enabled)); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.post('/api/commands/custom', sameOrigin, rateLimit, async (req, res) => {
+    try { res.status(201).json({ command: await commandSettings.createCustom(req.ownerId, req.body) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.put('/api/commands/custom/:id', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json({ command: await commandSettings.updateCustom(req.ownerId, req.params.id, req.body) }); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
+app.delete('/api/commands/custom/:id', sameOrigin, rateLimit, async (req, res) => {
+    try { res.json(await commandSettings.deleteCustom(req.ownerId, req.params.id)); }
+    catch (error) { res.status(400).json({ error: error.message }); }
+});
+
 app.get('/api/auto-send', async (req, res) => {
     try { res.json({ job: await scheduler.get(req.ownerId) }); }
     catch (error) { res.status(500).json({ error: 'Gagal membaca jadwal.' }); }
@@ -182,4 +212,4 @@ async function startServer() {
     return server;
 }
 
-module.exports = { app, startServer, manager, scheduler };
+module.exports = { app, startServer, manager, scheduler, commandSettings };

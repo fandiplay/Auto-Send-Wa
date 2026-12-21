@@ -16,7 +16,7 @@ button{border:0;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:
 .status{display:flex;align-items:center;gap:9px;color:#aab8ce;font-size:14px;margin:20px 0 0}.dot{width:9px;height:9px;border-radius:50%;background:#8392a8}.dot.ok{background:#35d49a;box-shadow:0 0 14px #35d49a88}.dot.wait{background:#f5bd4f}
 .code{display:none;margin-top:20px;padding:20px;border:1px dashed #53749f;border-radius:14px;text-align:center;background:#0b1424}.code strong{display:block;font-size:clamp(28px,8vw,40px);letter-spacing:.12em;color:#fff;margin:10px 0}.hint{font-size:13px;color:#9eafc7;line-height:1.7}.error{color:#ff9c9c;min-height:22px;margin-top:12px;font-size:13px}
 ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color:#8799b3;line-height:1.7;margin-top:22px}
-.group-list{display:grid;gap:8px;max-height:240px;overflow:auto;margin:12px 0}.group-option{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #34465f;border-radius:10px;background:#0b1424}.group-option input{width:18px;height:18px;accent-color:#4f8df7}.group-option span{font-size:14px}.field{margin-top:18px}textarea,select{width:100%;border:1px solid #34465f;border-radius:12px;background:#0b1424;color:white;padding:13px;font:inherit}textarea{min-height:110px;resize:vertical}.muted{color:#9eafc7;font-size:12px}.job-meta{font-size:13px;color:#aab8ce;line-height:1.7;margin-top:12px}.history{font-size:12px;color:#aab8ce;max-height:150px;overflow:auto;line-height:1.8}
+.group-list{display:grid;gap:8px;max-height:240px;overflow:auto;margin:12px 0}.group-option{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #34465f;border-radius:10px;background:#0b1424}.group-option input{width:18px;height:18px;accent-color:#4f8df7}.group-option span{font-size:14px}.command-list{display:grid;gap:8px;margin:12px 0}.custom-row{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #34465f;border-radius:10px;background:#0b1424}.custom-row .grow{flex:1;min-width:0}.custom-row .trigger{font-weight:750}.small-btn{padding:8px 12px;font-size:13px}.checkline{display:flex;align-items:center;gap:10px;font-size:14px}.checkline input{width:18px;height:18px;accent-color:#4f8df7}.field{margin-top:18px}textarea,select{width:100%;border:1px solid #34465f;border-radius:12px;background:#0b1424;color:white;padding:13px;font:inherit}textarea{min-height:110px;resize:vertical}.muted{color:#9eafc7;font-size:12px}.job-meta{font-size:13px;color:#aab8ce;line-height:1.7;margin-top:12px}.history{font-size:12px;color:#aab8ce;max-height:150px;overflow:auto;line-height:1.8}
 @media(max-width:520px){main{margin:32px auto}.panel{padding:20px}}
 </style>
 </head>
@@ -57,6 +57,26 @@ ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color
     <div class="actions"><button id="save-auto" type="button">Simpan jadwal</button><button id="start-auto" type="button">Start</button><button id="pause-auto" class="secondary" type="button">Pause</button><button id="stop-auto" class="secondary" type="button">Stop</button></div>
     <div id="auto-status" class="job-meta" aria-live="polite">Belum ada jadwal.</div>
     <div id="auto-history" class="history"></div>
+  </section>
+  <section class="panel" id="commands-panel">
+    <strong>Admin — Filter &amp; Custom Command</strong>
+    <p class="hint">Centang command bawaan yang boleh dipakai user. Command yang tidak dicentang tidak akan direspons bot dan tidak muncul di !menu. Pengaturan ini hanya berlaku untuk sesi WhatsApp milikmu.</p>
+    <div class="field">
+      <label>Command bawaan</label>
+      <div id="builtin-list" class="command-list" aria-live="polite"><span class="muted">Memuat daftar command…</span></div>
+      <div class="actions"><button id="save-builtins" type="button">Simpan filter command</button></div>
+    </div>
+    <div class="field">
+      <label>Custom command</label>
+      <p class="hint">Buat command bebas, contoh trigger <b>!produk</b> atau <b>#cara</b>, lalu isi output yang dikirim bot. Maksimal 50 custom command.</p>
+      <div id="custom-list" class="command-list" aria-live="polite"><span class="muted">Belum ada custom command.</span></div>
+    </div>
+    <div class="field"><label for="custom-trigger">Trigger</label><input id="custom-trigger" type="text" placeholder="!produk" maxlength="33" autocomplete="off"></div>
+    <div class="field"><label for="custom-description">Deskripsi di !menu <span class="muted">(opsional)</span></label><input id="custom-description" type="text" placeholder="Menampilkan list produk dan harga." maxlength="120" autocomplete="off"></div>
+    <div class="field"><label for="custom-output">Output pesan</label><textarea id="custom-output" maxlength="4000" placeholder="Isi pesan yang dikirim bot saat trigger dipakai..."></textarea></div>
+    <div class="field checkline"><input id="custom-enabled" type="checkbox" checked><label for="custom-enabled" style="margin:0">Aktifkan custom command ini</label></div>
+    <div class="actions"><button id="save-custom" type="button">Tambah custom command</button><button id="cancel-custom" class="secondary" type="button" style="display:none">Batal edit</button></div>
+    <div id="commands-status" class="job-meta" aria-live="polite"></div>
   </section>
     <strong>Cara menghubungkan</strong>
     <ol>
