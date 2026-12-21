@@ -36,6 +36,28 @@ ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color
     <div id="error" class="error" role="alert"></div>
   </section>
   <section class="panel">
+  <section class="panel" id="auto-send-panel">
+    <strong>Auto Send — Pesan Terjadwal</strong>
+    <p class="hint">Pilih maksimal 5 grup yang memang bersedia menerima pesan otomatis. Pesan dikirim ke grup terpilih, lalu siklus diulang sesuai jeda.</p>
+    <div class="field">
+      <label>Grup WhatsApp <span class="muted" id="group-count">(maks. 5)</span></label>
+      <div class="actions"><button class="secondary" id="refresh-groups" type="button">Muat ulang grup</button></div>
+      <div id="group-list" class="group-list"><span class="muted">Hubungkan WhatsApp untuk memuat grup.</span></div>
+    </div>
+    <div class="field"><label for="auto-message">Pesan teks</label><textarea id="auto-message" maxlength="4000" placeholder="Tulis pesan yang akan dikirim..."></textarea></div>
+    <div class="field">
+      <label for="auto-interval">Jeda pengiriman</label>
+      <select id="auto-interval">
+        <option value="300000">5 menit</option><option value="900000">15 menit</option><option value="1800000">30 menit</option>
+        <option value="3600000" selected>1 jam</option><option value="21600000">6 jam</option><option value="43200000">12 jam</option>
+        <option value="86400000">1 hari</option><option value="259200000">3 hari</option><option value="604800000">7 hari</option><option value="2592000000">30 hari</option>
+      </select>
+      <p class="muted">Jeda berlaku antar-siklus. Setiap siklus mengirim satu pesan ke semua grup pilihan.</p>
+    </div>
+    <div class="actions"><button id="save-auto" type="button">Simpan jadwal</button><button id="start-auto" type="button">Start</button><button id="pause-auto" class="secondary" type="button">Pause</button><button id="stop-auto" class="secondary" type="button">Stop</button></div>
+    <div id="auto-status" class="job-meta" aria-live="polite">Belum ada jadwal.</div>
+    <div id="auto-history" class="history"></div>
+  </section>
     <strong>Cara menghubungkan</strong>
     <ol>
       <li>Masukkan nomor WhatsApp dengan kode negara, misalnya 62812…</li>
