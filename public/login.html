@@ -2,19 +2,21 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Login — Auto-Send-Wa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app-theme.css?v=20261221-healthbot">
+<link rel="stylesheet" href="/app-theme.css?v=20261221-layout">
 </head>
-<body>
-<header><b>Auto-Send-Wa</b></header>
+<body class="login">
 <main>
+  <p class="brand">Auto-Send-Wa</p>
+  <div class="login-card">
   <h1>Login</h1>
-  <p><a href="/auth/google">Login dengan Google</a></p>
+  <a class="login-button" href="/auth/google">Login dengan Google</a>
   <div class="error" id="login-error" role="alert"></div>
+  </div>
 </main>
 <script src="/login.js?v=20261221-plain" defer></script>
 </body>

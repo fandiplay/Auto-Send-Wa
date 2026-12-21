@@ -2,17 +2,17 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Auto-Send-Wa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app-theme.css?v=20261221-healthbot">
+<link rel="stylesheet" href="/app-theme.css?v=20261221-layout">
 </head>
 <body>
 <header>
   <b>Auto-Send-Wa</b>
-  <nav>
+  <nav aria-label="Halaman">
     <a href="#pairing" data-page="pairing">Pairing</a>
     <a href="#auto-send" data-page="auto-send">Auto Send</a>
     <a href="#admin" data-page="admin">Admin</a>
@@ -21,7 +21,7 @@
     <span class="status"><span id="status-dot" class="dot"></span><span id="status-text">Memeriksa…</span></span>
     <span id="user-email"></span>
     <img id="user-picture" alt="" width="30" height="30" style="display:none">
-    <button id="logout-button" type="button" style="margin:0">Logout</button>
+    <button id="logout-button" type="button">Logout</button>
   </div>
 </header>
 <main>
@@ -31,8 +31,10 @@
   <form id="pair-form">
     <label for="phone">Nomor WhatsApp</label>
     <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="628123456789" maxlength="18" required>
+    <div class="actions">
     <button id="pair-button" type="submit">Buat Pairing Code</button>
     <button id="disconnect-button" type="button">Putuskan sesi</button>
+    </div>
   </form>
   <div id="pair-code" class="code"><span class="hint">Pairing code</span><strong id="code-value">--------</strong><span class="hint">WA → Perangkat tertaut → Tautkan dengan nomor telepon</span></div>
   <div id="error" class="error" role="alert"></div>
@@ -40,9 +42,11 @@
 
 <section class="page" id="page-auto-send">
   <h1>Auto Send</h1>
-  <label for="group-search">Grup <span class="muted" id="group-count">(maks. 5)</span></label>
+  <div class="field-head">
+    <label for="group-search">Grup <span class="muted" id="group-count">(maks. 5)</span></label>
+    <button id="refresh-groups" type="button">Muat ulang grup</button>
+  </div>
   <input type="search" id="group-search" placeholder="Cari nama grup…" autocomplete="off" enterkeyhint="search">
-  <button id="refresh-groups" type="button">Muat ulang grup</button>
   <div id="group-list" class="group-list" aria-live="polite"><span class="muted">Hubungkan WhatsApp dulu.</span></div>
   <p class="hint" id="group-search-empty" style="display:none">Tidak ada grup yang cocok.</p>
 
@@ -56,7 +60,7 @@
     <option value="86400000">1 hari</option><option value="259200000">3 hari</option><option value="604800000">7 hari</option><option value="2592000000">30 hari</option>
   </select>
 
-  <div>
+  <div class="actions">
     <button id="save-auto" type="button">Simpan</button>
     <button id="start-auto" type="button">Start</button>
     <button id="pause-auto" type="button">Pause</button>
@@ -83,7 +87,7 @@
   <label for="custom-output">Output</label>
   <textarea id="custom-output" maxlength="4000" placeholder="Pesan balasan bot…"></textarea>
   <div class="checkline"><input id="custom-enabled" type="checkbox" checked><label for="custom-enabled">Aktif</label></div>
-  <div>
+  <div class="actions">
     <button id="save-custom" type="button">Tambah</button>
     <button id="cancel-custom" type="button" style="display:none">Batal</button>
   </div>
