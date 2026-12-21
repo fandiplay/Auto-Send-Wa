@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "cli": "node cli.js",
-    "test": "node --test"
+    "test": "node --test test/web.test.js"
   },
   "engines": {
     "node": ">=20"
