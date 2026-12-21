@@ -2,32 +2,77 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#075E54">
 <title>Login — Auto-Send-Wa</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh;
-         display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
-  .card { max-width: 380px; width: 100%; text-align: center; }
-  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 12px; }
-  p { opacity: .75; line-height: 1.55; }
-  .btn { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px;
-         padding: 12px 22px; border-radius: 999px; border: 1px solid #8886;
-         text-decoration: none; color: inherit; font-weight: 600; }
-  .btn:hover { border-color: #888; }
-  .error { display: none; margin-top: 18px; padding: 12px 16px; border-radius: 12px;
-           background: #e5484d22; color: #e5484d; font-size: .92rem; line-height: 1.5; }
+:root{
+  --bg:#0B141A; --panel:#1F2C34; --ink:#E9EDEF; --ink2:#AEBAC1; --lime:#A7F3D0; --wa:#25D366;
+  color-scheme:dark;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 18px 22px,rgba(167,243,208,.07) 0 2px,transparent 2.5px),
+    radial-gradient(circle at 78px 66px,transparent 0 7px,rgba(167,243,208,.06) 7.5px 9px,transparent 9.5px),
+    radial-gradient(ellipse 11px 7px at 44px 98px,rgba(37,211,102,.06) 0 98%,transparent 100%),
+    radial-gradient(circle at 104px 16px,rgba(245,189,79,.07) 0 3px,transparent 3.5px),
+    radial-gradient(circle at 40px 40px,transparent 0 11px,rgba(255,122,89,.05) 11.5px 12.5px,transparent 13px),
+    radial-gradient(ellipse 9px 6px at 120px 120px,rgba(167,243,208,.05) 0 98%,transparent 100%);
+  background-size:120px 120px,120px 120px,120px 120px,120px 120px,170px 170px,170px 170px}
+.appbar{padding-top:env(safe-area-inset-top);background:linear-gradient(100deg,#075E54,#128C7E);box-shadow:0 2px 14px rgba(0,0,0,.5)}
+.appbar-in{max-width:1080px;margin:0 auto;min-height:64px;display:flex;align-items:center;gap:12px;
+  padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.mark{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:14px 14px 14px 4px;background:var(--lime);
+  color:#075E54;font-size:15px;font-weight:900;letter-spacing:-.02em;transform:rotate(-4deg);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.brand{font-size:17px;font-weight:800;color:#fff}
+main{flex:1;display:grid;place-items:center;
+  padding:32px max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.stack{width:100%;max-width:440px}
+.typing{display:inline-flex;gap:6px;margin:0 0 16px 8px;padding:12px 16px;border-radius:18px 18px 18px 4px;background:#2A3942}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--ink2);animation:bounce 1.2s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.card{position:relative;padding:28px 24px;border-radius:24px;border-top-left-radius:6px;background:var(--panel);
+  box-shadow:inset 0 3px 0 var(--wa),0 1px 1px rgba(0,0,0,.4),0 14px 36px rgba(0,0,0,.35);animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+.card::before{content:"";position:absolute;top:0;left:-9px;width:14px;height:18px;background:var(--panel);clip-path:polygon(100% 0,0 0,100% 100%)}
+.sticker{display:inline-block;margin-bottom:16px;transform:rotate(-2deg);padding:4px 12px;border-radius:8px;background:var(--lime);color:#0B141A;
+  font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+h1{margin:0 0 12px;font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#fff}
+h1 span{color:var(--lime)}
+p{margin:0;color:var(--ink2);line-height:1.65}
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;margin-top:24px;padding:12px 20px;
+  border-radius:14px;background:var(--wa);color:#0B141A;text-decoration:none;font-size:17px;font-weight:800;touch-action:manipulation;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+.btn .g{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#fff}
+@media(hover:hover){.btn:hover{transform:translateY(-2px);filter:brightness(1.07);box-shadow:0 5px 0 rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.25)}}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.error{display:none;margin-top:16px;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.55;color:#FFB4B4;
+  background:rgba(255,107,107,.12);border-left:4px solid #FF6B6B}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.btn:hover{transform:none!important}}
 </style>
 </head>
 <body>
-  <main class="card">
-    <h1>Hubungkan WhatsApp<br>jadi bot pribadi.</h1>
-    <p>Dashboard ini terkunci. Login dengan akun Google untuk mengakses sesi WhatsApp, Auto Send, dan pengaturan command kamu.</p>
-    <a class="btn" href="/auth/google">
-      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-      Login dengan Google
-    </a>
-    <div class="error" id="login-error" role="alert"></div>
+  <header class="appbar"><div class="appbar-in"><span class="mark" aria-hidden="true">AS</span><span class="brand">Auto-Send-Wa</span></div></header>
+  <main>
+    <div class="stack">
+      <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="card">
+        <span class="sticker">Terkunci</span>
+        <h1>Hubungkan WhatsApp<br><span>jadi bot pribadi.</span></h1>
+        <p>Dashboard ini terkunci. Login dengan akun Google untuk mengakses sesi WhatsApp, Auto Send, dan pengaturan command kamu.</p>
+        <a class="btn" href="/auth/google">
+          <span class="g"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg></span>
+          Login dengan Google
+        </a>
+        <div class="error" id="login-error" role="alert"></div>
+      </div>
+    </div>
   </main>
   <script src="/login.js" defer></script>
 </body>

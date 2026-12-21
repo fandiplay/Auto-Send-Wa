@@ -2,53 +2,314 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1020">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#075E54">
 <title>Auto-Send-Wa — Hubungkan WhatsApp</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#0b1020;color:#edf2ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#172b46 0,transparent 45%),#0b1020}
-main{width:min(100% - 32px,720px);margin:56px auto}.brand{font-size:13px;color:#9db2d0;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
-h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:14px 0}.lead{color:#aab8ce;line-height:1.7;max-width:590px}
-.panel{margin-top:30px;padding:26px;border:1px solid #263750;border-radius:22px;background:#111b2d;box-shadow:0 20px 70px #0005}
-label{display:block;font-size:14px;font-weight:650;margin-bottom:9px}input{width:100%;border:1px solid #34465f;border-radius:12px;background:#0b1424;color:white;padding:15px;font-size:16px;outline:none}input:focus{border-color:#65a5ff;box-shadow:0 0 0 3px #3b82f633}
-button{border:0;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:750;cursor:pointer;background:#4f8df7;color:#081323}button:disabled{opacity:.5;cursor:wait}.secondary{background:#25354d;color:#e7eefb}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.status{display:flex;align-items:center;gap:9px;color:#aab8ce;font-size:14px;margin:20px 0 0}.dot{width:9px;height:9px;border-radius:50%;background:#8392a8}.dot.ok{background:#35d49a;box-shadow:0 0 14px #35d49a88}.dot.wait{background:#f5bd4f}
-.code{display:none;margin-top:20px;padding:20px;border:1px dashed #53749f;border-radius:14px;text-align:center;background:#0b1424}.code strong{display:block;font-size:clamp(28px,8vw,40px);letter-spacing:.12em;color:#fff;margin:10px 0}.hint{font-size:13px;color:#9eafc7;line-height:1.7}.error{color:#ff9c9c;min-height:22px;margin-top:12px;font-size:13px}
-ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color:#8799b3;line-height:1.7;margin-top:22px}
-.group-list{display:grid;gap:8px;max-height:240px;overflow:auto;margin:12px 0}.group-option{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #34465f;border-radius:10px;background:#0b1424}.group-option input{width:18px;height:18px;accent-color:#4f8df7}.group-option span{font-size:14px}.command-list{display:grid;gap:8px;margin:12px 0}.custom-row{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #34465f;border-radius:10px;background:#0b1424}.custom-row .grow{flex:1;min-width:0}.custom-row .trigger{font-weight:750}.small-btn{padding:8px 12px;font-size:13px}.checkline{display:flex;align-items:center;gap:10px;font-size:14px}.checkline input{width:18px;height:18px;accent-color:#4f8df7}.field{margin-top:18px}textarea,select{width:100%;border:1px solid #34465f;border-radius:12px;background:#0b1424;color:white;padding:13px;font:inherit}textarea{min-height:110px;resize:vertical}.muted{color:#9eafc7;font-size:12px}.job-meta{font-size:13px;color:#aab8ce;line-height:1.7;margin-top:12px}.history{font-size:12px;color:#aab8ce;max-height:150px;overflow:auto;line-height:1.8}
-@media(max-width:520px){main{margin:32px auto}.panel{padding:20px}}
+:root{
+  --bg:#0B141A; --panel:#1F2C34; --well:#111B21; --line:#2A3942; --line2:#3B4A54;
+  --ink:#E9EDEF; --ink2:#AEBAC1; --mute:#8696A0;
+  --wa:#25D366; --lime:#A7F3D0; --amber:#F5BD4F; --coral:#FF7A59;
+  --danger:#FF8F8F;
+  /* warna identitas panel (default = hijau) */
+  --ac:#25D366; --ac2:#A7F3D0; --ac-soft:rgba(37,211,102,.14);
+  color-scheme:dark;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:136px;scroll-padding-bottom:160px;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+
+/* Wallpaper doodle ala chat: murni CSS, sangat halus */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 18px 22px,rgba(167,243,208,.07) 0 2px,transparent 2.5px),
+    radial-gradient(circle at 78px 66px,transparent 0 7px,rgba(167,243,208,.06) 7.5px 9px,transparent 9.5px),
+    radial-gradient(ellipse 11px 7px at 44px 98px,rgba(37,211,102,.06) 0 98%,transparent 100%),
+    radial-gradient(circle at 104px 16px,rgba(245,189,79,.07) 0 3px,transparent 3.5px),
+    radial-gradient(circle at 40px 40px,transparent 0 11px,rgba(255,122,89,.05) 11.5px 12.5px,transparent 13px),
+    radial-gradient(ellipse 9px 6px at 120px 120px,rgba(167,243,208,.05) 0 98%,transparent 100%);
+  background-size:120px 120px,120px 120px,120px 120px,120px 120px,170px 170px,170px 170px}
+
+/* ---------- Header ---------- */
+.appbar{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top);
+  background:linear-gradient(100deg,#075E54,#128C7E);box-shadow:0 2px 14px rgba(0,0,0,.5)}
+.appbar-in{max-width:1080px;margin:0 auto;min-height:64px;display:flex;align-items:center;gap:8px;
+  padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.brandbox{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0}
+.mark{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:14px 14px 14px 4px;
+  background:var(--lime);color:#075E54;font-size:15px;font-weight:900;letter-spacing:-.02em;
+  transform:rotate(-4deg);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.brandtext{min-width:0}
+.brand{font-size:17px;font-weight:800;line-height:1.2;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#user-email{display:block;margin:0;font-size:12px;line-height:1.3;color:rgba(255,255,255,.82);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.status{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;max-width:240px;padding:0 14px 0 12px;
+  border-radius:999px;background:rgba(5,30,26,.55);color:#fff;font-size:13px;font-weight:600}
+#status-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#user-picture{flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.55);object-fit:cover}
+.appbar .small-btn{flex:none;border-radius:999px;background:rgba(5,30,26,.55);color:#fff;
+  border:1px solid rgba(255,255,255,.28);box-shadow:none}
+.jump{display:flex;gap:8px;max-width:1080px;margin:0 auto;
+  padding:0 max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.jump a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 8px;border-radius:12px;
+  background:rgba(5,30,26,.4);color:#D7EDE8;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;
+  transition:background .2s,color .2s}
+.jump a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.jump a:nth-child(1){--c:#25D366}.jump a:nth-child(2){--c:#F5BD4F}.jump a:nth-child(3){--c:#FF7A59}
+.jump a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+html:not(:has(.panel:target)) .jump a:nth-child(1),
+html:has(#pair-panel:target) .jump a:nth-child(1),
+html:has(#auto-send-panel:target) .jump a:nth-child(2),
+html:has(#commands-panel:target) .jump a:nth-child(3){background:var(--c);color:#0B141A}
+html:not(:has(.panel:target)) .jump a:nth-child(1)::before,
+html:has(#pair-panel:target) .jump a:nth-child(1)::before,
+html:has(#auto-send-panel:target) .jump a:nth-child(2)::before,
+html:has(#commands-panel:target) .jump a:nth-child(3)::before{background:#0B141A}
+@media(max-width:479px){
+  .status{width:36px;padding:0;justify-content:center}
+  #status-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+@media(max-width:359px){#user-picture{display:none!important}}
+
+/* ---------- Layout ---------- */
+main{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;
+  padding:24px max(16px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.panel{position:relative;min-width:0;padding:20px;border-radius:24px;background:var(--panel);scroll-margin-top:136px;
+  box-shadow:inset 0 3px 0 var(--ac),0 1px 1px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.3);
+  transition:transform .25s ease,box-shadow .25s ease;animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+.panel:nth-child(2){animation-delay:.08s}.panel:nth-child(3){animation-delay:.16s}
+@media(hover:hover){.panel:hover{transform:translateY(-3px);
+  box-shadow:inset 0 3px 0 var(--ac),0 1px 1px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.38)}}
+#pair-panel{--ac:#25D366;--ac2:#A7F3D0;--ac-soft:rgba(37,211,102,.14);border-top-left-radius:6px}
+#pair-panel::before{content:"";position:absolute;top:0;left:-9px;width:14px;height:18px;background:var(--panel);
+  clip-path:polygon(100% 0,0 0,100% 100%)}
+#auto-send-panel{--ac:#F5BD4F;--ac2:#FBD98B;--ac-soft:rgba(245,189,79,.14)}
+#commands-panel{--ac:#FF7A59;--ac2:#FFB09C;--ac-soft:rgba(255,122,89,.14)}
+.panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.sticker{flex:none;transform:rotate(-2deg);padding:4px 12px;border-radius:8px;background:var(--ac2);color:#0B141A;
+  font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.ico{position:relative;flex:none;width:44px;height:44px;border-radius:14px;background:var(--ac-soft);box-shadow:inset 0 0 0 1.5px var(--ac)}
+.ico::before,.ico::after{content:"";position:absolute}
+.ico-phone::before{left:14.5px;top:9px;width:15px;height:26px;border:2.5px solid var(--ac);border-radius:5px}
+.ico-phone::after{left:20.5px;top:29px;width:3px;height:3px;border-radius:50%;background:var(--ac)}
+.ico-clock::before{left:10px;top:10px;width:24px;height:24px;border:2.5px solid var(--ac);border-radius:50%}
+.ico-clock::after{left:20.75px;top:14px;width:7px;height:9px;border-left:2.5px solid var(--ac);border-bottom:2.5px solid var(--ac)}
+.ico-cmd::before{inset:0;display:grid;place-items:center;content:">_";font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:17px;font-weight:900;color:var(--ac)}
+h1{margin:0 0 8px;font-size:clamp(30px,8.5vw,48px);line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#fff}
+h1 span{color:var(--ac2)}
+h2{margin:0 0 8px;font-size:clamp(24px,6.5vw,30px);line-height:1.15;font-weight:900;letter-spacing:-.01em;color:#fff}
+h3{margin:0 0 8px;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ac2)}
+.lead{margin:0;color:var(--ink2);line-height:1.65}
+.hint{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.muted{font-size:13px;line-height:1.5;color:var(--mute)}
+.divider{margin-top:24px;padding-top:24px;border-top:2px dashed var(--line)}
+
+/* Hero: status + pairing */
+.state{display:flex;align-items:center;gap:16px;margin:0 0 16px}
+.state-orb{position:relative;flex:none;width:56px;height:56px;border-radius:50%;background:var(--well);box-shadow:inset 0 0 0 2px var(--line2)}
+.state-orb::before,.state-orb::after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.state-orb::before{width:22px;height:22px;background:var(--mute)}
+.state-orb::after{width:22px;height:22px;border:2px solid transparent}
+.state-cap{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.state-label i{display:none;font-style:normal;font-size:clamp(24px,7vw,30px);font-weight:900;line-height:1.15;color:var(--ink2)}
+.state-label .s-off{display:block}
+body:has(#status-dot.wait) .state-label .s-off,body:has(#status-dot.ok) .state-label .s-off{display:none}
+body:has(#status-dot.wait) .state-label .s-wait,body:has(#status-dot.ok) .state-label .s-ok{display:block}
+body:has(#status-dot.wait) .state-label .s-wait{color:var(--amber)}
+body:has(#status-dot.ok) .state-label .s-ok{color:var(--wa)}
+body:has(#status-dot.wait) .state-orb::before{background:var(--amber)}
+body:has(#status-dot.ok) .state-orb::before{background:var(--wa)}
+body:has(#status-dot.wait) .state-orb::after{border-color:var(--amber);animation:ring 2.4s ease-out infinite}
+body:has(#status-dot.ok) .state-orb::after{border-color:var(--wa);animation:ring 2s ease-out infinite}
+.hero-form{margin-top:24px}
+.pair-help{margin-top:24px;padding-top:24px;border-top:2px dashed var(--line)}
+ol{margin:8px 0 0;padding:0;list-style:none;counter-reset:s}
+ol li{position:relative;counter-increment:s;min-height:28px;padding:2px 0 2px 40px;margin-top:8px;color:var(--ink);line-height:1.55}
+ol li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;display:grid;place-items:center;
+  border-radius:50%;background:var(--ac);color:#0B141A;font-size:14px;font-weight:900}
+.warning{margin:16px 0 0;padding:12px 16px;border-radius:12px;background:rgba(245,189,79,.1);
+  border-left:4px solid var(--amber);color:#E6D3A3;font-size:13px;line-height:1.65}
+@media(min-width:900px){
+  main{grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;padding-top:32px}
+  #pair-panel{grid-column:1/-1;padding:32px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    grid-template-areas:"intro form" "help form";column-gap:48px;align-items:start}
+  .hero-intro{grid-area:intro}.hero-form{grid-area:form;margin-top:0;align-self:start}
+  .pair-help{grid-area:help;margin-top:24px}
+  #auto-send-panel{grid-column:span 7}#commands-panel{grid-column:span 5}
+  .panel{padding:28px}
+  .jump{display:none}
+  html{scroll-padding-top:88px}.panel{scroll-margin-top:88px}
+}
+
+/* ---------- Form ---------- */
+label{display:block;margin:0 0 8px;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ac2)}
+label .muted{font-weight:600;letter-spacing:0;text-transform:none}
+.field{margin-top:16px}
+input[type=text],input[type=tel],textarea,select{display:block;width:100%;min-height:52px;padding:12px 16px;
+  font:inherit;font-size:16px;color:var(--ink);background:var(--well);border:2px solid var(--line);border-radius:14px;outline:0;
+  transition:border-color .2s,box-shadow .2s}
+input[type=tel]{font-size:18px;font-weight:600;letter-spacing:.04em}
+input[type=text]:focus,input[type=tel]:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 4px var(--ac-soft)}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+::placeholder{color:#62737C}
+
+/* ---------- Tombol ---------- */
+button{font:inherit;font-size:16px;font-weight:800;min-height:52px;padding:12px 20px;border:0;border-radius:14px;
+  background:var(--ac);color:#0B141A;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 rgba(0,0,0,.4);
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background .15s}
+@media(hover:hover){button:hover{transform:translateY(-2px);filter:brightness(1.07);
+  box-shadow:0 5px 0 rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.25)}}
+button:active{transform:translateY(1px);filter:brightness(.95);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.secondary{background:#2A3942;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.danger{background:transparent;color:var(--danger);border:2px dashed #8E4A4A;box-shadow:none}
+@media(hover:hover){.danger:hover{background:rgba(255,107,107,.12);box-shadow:none}}
+.danger:active{box-shadow:none}
+.small-btn{min-height:44px;min-width:44px;padding:8px 16px;font-size:15px}
+.actions{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.actions>button{width:100%}
+.actions.inline{flex-direction:row;flex-wrap:wrap;margin-top:0}
+.actions.inline>button{width:auto}
+.actions.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.actions.grid3>#save-auto{grid-column:1/-1}
+#disconnect-button{margin-top:8px}
+
+/* ---------- Status, kode, feedback ---------- */
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.dot.ok{background:var(--wa);animation:pulse 2s ease-out infinite}
+.dot.wait{background:var(--amber);animation:pulse-amber 1.6s ease-out infinite}
+.code{display:none;margin-top:16px;padding:24px 16px;text-align:center;border-radius:20px;background:#0F2A22;
+  border:2px dashed var(--wa);animation:pop .4s cubic-bezier(.2,.9,.3,1.25)}
+.code .hint{display:block;color:var(--ink2)}
+.code>.hint:first-child{font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+.code strong{display:block;margin:8px 0 12px;font-size:clamp(34px,11vw,68px);line-height:1.1;font-weight:900;
+  letter-spacing:.14em;text-indent:.14em;color:var(--lime);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
+.error{margin-top:12px;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.55;color:#FFB4B4;
+  background:rgba(255,107,107,.12);border-left:4px solid #FF6B6B}
+.error:empty{display:none}
+.job-meta{margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--well);border-left:4px solid var(--ac);
+  font-size:14px;line-height:1.6;color:var(--ink2)}
+.job-meta:empty{display:none}
+.history{max-height:168px;overflow:auto;overscroll-behavior:contain;margin-top:12px;padding:8px 0 0;border-top:2px dashed var(--line);
+  font-size:13px;line-height:1.8;color:var(--mute);scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.history:empty{display:none}
+
+/* ---------- Daftar ala chat list ---------- */
+.group-list,.command-list{display:block;max-height:336px;overflow-y:auto;overscroll-behavior:contain;margin:8px 0 0;
+  background:var(--well);border:2px solid var(--line);border-radius:16px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.group-list>.muted,.command-list>.muted{display:block;padding:16px}
+.group-option,.checkline,.custom-row{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;
+  font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);margin:0;transition:background .2s}
+.group-option,.checkline{cursor:pointer}
+.group-option span,.checkline span,.checkline label{display:block;flex:1;min-width:0;margin:0;font-size:16px;line-height:40px;
+  font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group-option span::first-letter,.checkline span::first-letter{float:left;margin-right:12px;padding:0 13px;border-radius:50%;
+  background:#2F6B5F;color:#E9EDEF;font-weight:900;line-height:40px;text-transform:uppercase}
+.group-option:nth-child(4n+2) span::first-letter,.checkline:nth-child(4n+2) span::first-letter{background:#6B4E8F}
+.group-option:nth-child(4n+3) span::first-letter,.checkline:nth-child(4n+3) span::first-letter{background:#8F5A3B}
+.group-option:nth-child(4n+4) span::first-letter,.checkline:nth-child(4n+4) span::first-letter{background:#3E6A8F}
+.group-option:has(input:checked) span::first-letter,.checkline:has(input:checked) span::first-letter{background:var(--ac);color:#0B141A}
+.group-option:has(input:checked),.checkline:has(input:checked){background:var(--ac-soft)}
+.group-option input,.checkline input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.group-option::after,.checkline::after{content:"\2713";flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;
+  border:2px solid #4A5D68;font-size:15px;font-weight:900;color:transparent;transition:background .2s,border-color .2s,color .2s}
+.group-option:has(input:checked)::after,.checkline:has(input:checked)::after{background:var(--ac);border-color:var(--ac);color:#0B141A}
+.group-option::before{content:"";position:absolute;left:68px;right:0;bottom:0;height:1px;background:var(--line)}
+.group-option:last-child::before{display:none}
+.group-option:has(input:focus-visible),.checkline:has(input:focus-visible){outline:3px solid var(--ac2);outline-offset:-3px}
+@media(hover:hover){.group-option:hover,.checkline:hover{background:rgba(255,255,255,.04)}
+  .group-option:has(input:checked):hover,.checkline:has(input:checked):hover{background:var(--ac-soft)}}
+.field.checkline{margin-top:16px;border:2px solid var(--line);border-radius:16px;background:var(--well)}
+.field.checkline label{line-height:1.4;white-space:normal}
+.custom-row{min-height:64px;border-bottom:1px solid var(--line)}
+.custom-row:last-child{border-bottom:0}
+.custom-row::before{content:"!";flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;
+  background:var(--ac-soft);box-shadow:inset 0 0 0 1.5px var(--ac);color:var(--ac);font-size:18px;font-weight:900}
+.custom-row .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.custom-row .trigger{font-weight:900;color:var(--ac2)}
+.custom-row .small-btn{flex:none}
+.custom-row .checkline{min-height:0;padding:0}
+
+@supports not selector(:has(*)){
+  .group-option input,.checkline input{position:static;opacity:1;width:24px;height:24px;flex:none;accent-color:var(--ac)}
+  .group-option::after,.checkline::after{display:none}
+}
+
+/* ---------- Animasi ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(8px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)}70%,100%{box-shadow:0 0 0 8px rgba(37,211,102,0)}}
+@keyframes pulse-amber{0%{box-shadow:0 0 0 0 rgba(245,189,79,.6)}70%,100%{box-shadow:0 0 0 8px rgba(245,189,79,0)}}
+@keyframes ring{from{width:22px;height:22px;opacity:.9}to{width:56px;height:56px;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  button:hover,.panel:hover{transform:none!important}
+}
 </style>
 </head>
 <body>
-<main>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <div class="brand">AUTO-SEND-WA</div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <img id="user-picture" alt="" width="28" height="28" style="border-radius:50%;display:none">
-      <span id="user-email" class="hint"></span>
-      <button id="logout-button" class="secondary small-btn" type="button">Logout</button>
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="brandbox">
+      <span class="mark" aria-hidden="true">AS</span>
+      <div class="brandtext">
+        <div class="brand">Auto-Send-Wa</div>
+        <span id="user-email" class="hint"></span>
+      </div>
     </div>
-  </div>
-  <h1>Hubungkan WhatsApp<br>jadi bot pribadi.</h1>
-  <p class="lead">Tautkan akun WhatsApp milikmu dengan pairing code. Setelah terhubung, bot akan aktif di server dan tetap berjalan selama koneksi tersedia.</p>
-  <section class="panel">
-    <form id="pair-form">
-      <label for="phone">Nomor WhatsApp</label>
-      <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="628123456789" maxlength="18" required>
-      <div class="actions"><button id="pair-button" type="submit">Buat Pairing Code</button><button id="disconnect-button" class="secondary" type="button">Putuskan sesi</button></div>
-    </form>
     <div class="status"><span id="status-dot" class="dot"></span><span id="status-text">Memeriksa status...</span></div>
-    <div id="pair-code" class="code"><span class="hint">PAIRING CODE</span><strong id="code-value">--------</strong><span class="hint">Buka WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon, lalu masukkan kode ini.</span></div>
-    <div id="error" class="error" role="alert"></div>
+    <img id="user-picture" alt="" width="32" height="32" style="display:none">
+    <button id="logout-button" class="secondary small-btn" type="button">Logout</button>
+  </div>
+  <nav class="jump" aria-label="Pintasan panel">
+    <a href="#pair-panel">Pairing</a><a href="#auto-send-panel">Auto Send</a><a href="#commands-panel">Admin</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 1) Status + pairing -->
+  <section class="panel" id="pair-panel">
+    <div class="hero-intro">
+      <div class="panel-top"><span class="ico ico-phone" aria-hidden="true"></span><span class="sticker">01 · Pairing</span></div>
+      <div class="state" aria-hidden="true">
+        <span class="state-orb"></span>
+        <span class="state-label"><span class="state-cap">Status koneksi</span><i class="s-off">Belum terhubung</i><i class="s-wait">Menunggu koneksi</i><i class="s-ok">Terhubung</i></span>
+      </div>
+      <h1>Hubungkan WhatsApp<br><span>jadi bot pribadi.</span></h1>
+      <p class="lead">Tautkan akun WhatsApp milikmu dengan pairing code. Setelah terhubung, bot akan aktif di server dan tetap berjalan selama koneksi tersedia.</p>
+    </div>
+    <div class="hero-form">
+      <form id="pair-form">
+        <label for="phone">Nomor WhatsApp</label>
+        <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="628123456789" maxlength="18" required>
+        <div class="actions"><button id="pair-button" type="submit">Buat Pairing Code</button><button id="disconnect-button" class="danger" type="button">Putuskan sesi</button></div>
+      </form>
+      <div id="pair-code" class="code"><span class="hint">PAIRING CODE</span><strong id="code-value">--------</strong><span class="hint">Buka WhatsApp → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon, lalu masukkan kode ini.</span></div>
+      <div id="error" class="error" role="alert"></div>
+    </div>
+    <div class="pair-help">
+      <h3>Cara menghubungkan</h3>
+      <ol>
+        <li>Masukkan nomor WhatsApp dengan kode negara, misalnya 62812…</li>
+        <li>Tekan <b>Buat Pairing Code</b> dan tunggu kode muncul.</li>
+        <li>Masukkan kode dari menu Perangkat Tertaut di WhatsApp.</li>
+        <li>Tunggu status berubah menjadi <b>Connected</b>.</li>
+      </ol>
+      <p class="warning">Gunakan hanya akun milik sendiri atau akun yang pemiliknya memberi izin. Koneksi ini memakai protokol tidak resmi dan dapat terkena pembatasan WhatsApp. Jangan bagikan pairing code atau akses browser ini. Satu browser menyimpan satu sesi anonim; hapus cookie browser berarti akses ke sesi tersebut bisa hilang.</p>
+    </div>
   </section>
-  <section class="panel">
+
+  <!-- 2) Auto Send -->
   <section class="panel" id="auto-send-panel">
-    <strong>Auto Send — Pesan Terjadwal</strong>
+    <div class="panel-top"><span class="ico ico-clock" aria-hidden="true"></span><span class="sticker">02 · Auto Send</span></div>
+    <h2>Auto Send — Pesan Terjadwal</h2>
     <p class="hint">Pilih maksimal 5 grup yang memang bersedia menerima pesan otomatis. Pesan dikirim ke grup terpilih, lalu siklus diulang sesuai jeda.</p>
     <div class="field">
       <label>Grup WhatsApp <span class="muted" id="group-count">(maks. 5)</span></label>
-      <div class="actions"><button class="secondary" id="refresh-groups" type="button">Muat ulang grup</button></div>
+      <div class="actions inline"><button class="secondary small-btn" id="refresh-groups" type="button">Muat ulang grup</button></div>
       <div id="group-list" class="group-list" aria-live="polite"><span class="muted">Hubungkan WhatsApp untuk memuat grup.</span></div>
     </div>
     <div class="field"><label for="auto-message">Pesan teks</label><textarea id="auto-message" maxlength="4000" placeholder="Tulis pesan yang akan dikirim..."></textarea></div>
@@ -59,21 +320,24 @@ ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color
         <option value="3600000" selected>1 jam</option><option value="21600000">6 jam</option><option value="43200000">12 jam</option>
         <option value="86400000">1 hari</option><option value="259200000">3 hari</option><option value="604800000">7 hari</option><option value="2592000000">30 hari</option>
       </select>
-      <p class="muted">Jeda berlaku antar-siklus. Setiap siklus mengirim satu pesan ke semua grup pilihan.</p>
+      <p class="hint">Jeda berlaku antar-siklus. Setiap siklus mengirim satu pesan ke semua grup pilihan.</p>
     </div>
-    <div class="actions"><button id="save-auto" type="button">Simpan jadwal</button><button id="start-auto" type="button">Start</button><button id="pause-auto" class="secondary" type="button">Pause</button><button id="stop-auto" class="secondary" type="button">Stop</button></div>
+    <div class="actions grid3"><button id="save-auto" type="button">Simpan jadwal</button><button id="start-auto" type="button">Start</button><button id="pause-auto" class="secondary" type="button">Pause</button><button id="stop-auto" class="danger" type="button">Stop</button></div>
     <div id="auto-status" class="job-meta" aria-live="polite">Belum ada jadwal.</div>
     <div id="auto-history" class="history"></div>
   </section>
+
+  <!-- 3) Admin command -->
   <section class="panel" id="commands-panel">
-    <strong>Admin — Filter &amp; Custom Command</strong>
+    <div class="panel-top"><span class="ico ico-cmd" aria-hidden="true"></span><span class="sticker">03 · Admin</span></div>
+    <h2>Admin — Filter &amp; Custom Command</h2>
     <p class="hint">Centang command bawaan yang boleh dipakai user. Command yang tidak dicentang tidak akan direspons bot dan tidak muncul di !menu. Pengaturan ini hanya berlaku untuk sesi WhatsApp milikmu.</p>
     <div class="field">
       <label>Command bawaan</label>
       <div id="builtin-list" class="command-list" aria-live="polite"><span class="muted">Memuat daftar command…</span></div>
       <div class="actions"><button id="save-builtins" type="button">Simpan filter command</button></div>
     </div>
-    <div class="field">
+    <div class="field divider">
       <label>Custom command</label>
       <p class="hint">Buat command bebas, contoh trigger <b>!produk</b> atau <b>#cara</b>, lalu isi output yang dikirim bot. Maksimal 50 custom command.</p>
       <div id="custom-list" class="command-list" aria-live="polite"><span class="muted">Belum ada custom command.</span></div>
@@ -81,18 +345,9 @@ ol{color:#b7c5d9;line-height:1.9;padding-left:20px}.warning{font-size:12px;color
     <div class="field"><label for="custom-trigger">Trigger</label><input id="custom-trigger" type="text" placeholder="!produk" maxlength="33" autocomplete="off"></div>
     <div class="field"><label for="custom-description">Deskripsi di !menu <span class="muted">(opsional)</span></label><input id="custom-description" type="text" placeholder="Menampilkan list produk dan harga." maxlength="120" autocomplete="off"></div>
     <div class="field"><label for="custom-output">Output pesan</label><textarea id="custom-output" maxlength="4000" placeholder="Isi pesan yang dikirim bot saat trigger dipakai..."></textarea></div>
-    <div class="field checkline"><input id="custom-enabled" type="checkbox" checked><label for="custom-enabled" style="margin:0">Aktifkan custom command ini</label></div>
+    <div class="field checkline"><input id="custom-enabled" type="checkbox" checked><label for="custom-enabled">Aktifkan custom command ini</label></div>
     <div class="actions"><button id="save-custom" type="button">Tambah custom command</button><button id="cancel-custom" class="secondary" type="button" style="display:none">Batal edit</button></div>
     <div id="commands-status" class="job-meta" aria-live="polite"></div>
-  </section>
-    <strong>Cara menghubungkan</strong>
-    <ol>
-      <li>Masukkan nomor WhatsApp dengan kode negara, misalnya 62812…</li>
-      <li>Tekan <b>Buat Pairing Code</b> dan tunggu kode muncul.</li>
-      <li>Masukkan kode dari menu Perangkat Tertaut di WhatsApp.</li>
-      <li>Tunggu status berubah menjadi <b>Connected</b>.</li>
-    </ol>
-    <p class="warning">Gunakan hanya akun milik sendiri atau akun yang pemiliknya memberi izin. Koneksi ini memakai protokol tidak resmi dan dapat terkena pembatasan WhatsApp. Jangan bagikan pairing code atau akses browser ini. Satu browser menyimpan satu sesi anonim; hapus cookie browser berarti akses ke sesi tersebut bisa hilang.</p>
   </section>
 </main>
 <script src="/app.js" defer></script>
