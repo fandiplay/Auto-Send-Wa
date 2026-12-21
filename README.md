@@ -34,6 +34,7 @@ Atur environment berikut pada process manager / hosting:
 - `NODE_ENV=production`
 - `TRUST_PROXY=1` jika aplikasi berada di belakang reverse proxy tepercaya.
 - `WA_SESSIONS_DIR=./data/wa-sessions`
+- `WA_MAX_SESSIONS=25` (batas sesi anonim aktif; sesuaikan dengan kapasitas server)
 - `WA_SESSION_ENCRYPTION_KEY=<base64-32-byte-key>`
 
 Jalankan:
