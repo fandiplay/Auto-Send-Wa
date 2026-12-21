@@ -21,12 +21,12 @@ const logger = pino({ level: 'silent' });
 
 function normalizePhoneNumber(input) {
     const raw = String(input || '').trim();
-    if (!raw || !/^[+0-9\\s()-]+$/.test(raw)) {
+    if (!raw || !/^[+0-9\s()-]+$/.test(raw)) {
         throw new Error('Nomor hanya boleh berisi angka dan pemisah nomor telepon.');
     }
-    let digits = raw.replace(/\\D/g, '');
+    let digits = raw.replace(/\D/g, '');
     if (digits.startsWith('0')) digits = '62' + digits.slice(1);
-    if (!/^[1-9]\\d{6,14}$/.test(digits)) {
+    if (!/^[1-9]\d{6,14}$/.test(digits)) {
         throw new Error('Nomor harus menggunakan format internasional, contoh 628123456789.');
     }
     return digits;
