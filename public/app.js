@@ -117,6 +117,9 @@ function renderJob(job) {
         autoHistory.replaceChildren();
         return;
     }
+    selectedGroups.clear();
+    for (const id of job.groupIds || []) selectedGroups.add(id);
+    for (const checkbox of groupList.querySelectorAll('input[type="checkbox"]')) checkbox.checked = selectedGroups.has(checkbox.value);
     autoMessage.value = job.text || '';
     autoInterval.value = String(job.intervalMs);
     const names = (job.groups || []).map((group) => group.name).join(', ');
