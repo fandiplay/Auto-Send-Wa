@@ -63,6 +63,7 @@ class SessionManager {
             pairingRef: null, pairingInProgress: false, requiresPairing: true,
         };
         this.sessions.set(ownerId, session);
+        await fs.rm(this.folder(ownerId), { recursive: true, force: true });
         await fs.mkdir(this.folder(ownerId), { recursive: true, mode: 0o700 });
         this.connect(session, true).catch((error) => this.fail(session, error));
         return safeStatus(session);
