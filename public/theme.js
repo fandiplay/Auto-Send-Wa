@@ -1,17 +1,20 @@
 // Dark/light theme toggle, shared by dashboard and login.
-// Default: dark. Choice persists in localStorage.
+// Default: light. Choice persists in localStorage.
 (function () {
     var KEY = 'wa-theme';
     function apply(theme) {
         document.documentElement.dataset.theme = theme;
         var btn = document.getElementById('theme-toggle');
-        if (btn) btn.setAttribute('aria-label', theme === 'dark' ? 'Tema terang' : 'Tema gelap');
+        if (btn) {
+            btn.textContent = theme === 'dark' ? '☀' : '☾';
+            btn.setAttribute('aria-label', theme === 'dark' ? 'Mode terang' : 'Mode gelap');
+        }
     }
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (_) {}
-    apply(saved === 'light' ? 'light' : 'dark');
+    apply(saved === 'dark' ? 'dark' : 'light');
     document.addEventListener('DOMContentLoaded', function () {
-        apply(document.documentElement.dataset.theme || 'dark');
+        apply(document.documentElement.dataset.theme || 'light');
         var btn = document.getElementById('theme-toggle');
         if (!btn) return;
         btn.addEventListener('click', function () {

@@ -7,7 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app-theme.css?v=20261221-layout">
+<link rel="stylesheet" href="/app-theme.css?v=20261221-header">
+<script src="/theme.js?v=20261221-header"></script>
 </head>
 <body>
 <header>
@@ -18,13 +19,14 @@
     <a href="#admin" data-page="admin">Admin</a>
   </nav>
   <div class="head-right">
-    <span class="status"><span id="status-dot" class="dot"></span><span id="status-text">Memeriksa…</span></span>
     <span id="user-email"></span>
-    <img id="user-picture" alt="" width="30" height="30" style="display:none">
-    <button id="logout-button" type="button">Logout</button>
+    <img id="user-picture" alt="" width="34" height="34" style="display:none">
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Mode gelap" title="Mode gelap/terang">☾</button>
+    <button id="logout-button" class="icon-btn" type="button" aria-label="Logout" title="Logout">⏻</button>
   </div>
 </header>
 <main>
+<p class="status-bar"><span id="status-dot" class="dot"></span><span id="status-text">Memeriksa…</span></p>
 
 <section class="page" id="page-pairing">
   <h1>Pairing</h1>
@@ -95,6 +97,6 @@
 </section>
 
 </main>
-<script src="/app.js?v=20261221-plain" defer></script>
+<script src="/app.js?v=20261221-header" defer></script>
 </body>
 </html>
