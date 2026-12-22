@@ -187,13 +187,29 @@ class AutoSendScheduler {
         if (groupIds.some((id) => typeof id !== 'string' || !allowed.has(id) || !id.endsWith('@g.us'))) {
             throw new Error('Daftar grup tidak valid atau sudah tidak terhubung.');
         }
+        // Saving updates the existing job in place: a running schedule
+        // keeps running with the new groups/text/interval (next cycle
+        // rescheduled), a paused one stays paused. History is kept.
         const old = this.jobs.get(ownerId);
-        if (old?.status === 'running') throw new Error('Hentikan atau jeda jadwal aktif sebelum membuat jadwal baru.');
-        const job = {
-            ownerId, groupIds, text, intervalMs, status: 'paused',
+        const job = old || {
+            ownerId, status: 'paused',
             createdAt: new Date().toISOString(), lastSentAt: null, nextRunAt: null,
             history: [],
         };
+        job.groupIds = groupIds;
+        job.text = text;
+        job.intervalMs = intervalMs;
+        if (job.status === 'running') {
+            this.clearTimer(ownerId);
+            job.nextRunAt = new Date(Date.now() + intervalMs).toISOString();
+            this.timers.set(ownerId, setTimeout(() => {
+                this.timers.delete(ownerId);
+                this.runCycle(ownerId).catch((error) => console.error('[AUTO SEND]', error.message));
+            }, intervalMs));
+        } else {
+            job.status = 'paused';
+            job.nextRunAt = null;
+        }
         this.jobs.set(ownerId, job);
         await this.write(job);
         return this.publicJob(job, available);

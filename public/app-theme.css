@@ -131,3 +131,15 @@ main{padding-top:16px}
 .history{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:13px;background:var(--soft);padding:12px 14px;scrollbar-width:thin;overflow-wrap:anywhere}
 .history:empty{display:none}
 .fa-icon{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.12em}
+
+/* Status Auto Send: gede dan jelas */
+#auto-status{font-size:15px;line-height:1.65;display:grid;gap:6px}
+.status-badge{display:inline-block;justify-self:start;padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;letter-spacing:.02em;background:var(--soft);color:var(--text-2);border:1px solid var(--line)}
+.status-running{background:#dcfce7;color:#15803d;border-color:#86efac}
+.status-paused{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+.status-stopped{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+html[data-theme="dark"] .status-running{background:#123524;color:#4ade80;border-color:#1f5c3a}
+html[data-theme="dark"] .status-paused{background:#3a2c10;color:#fbbf24;border-color:#6b5218}
+html[data-theme="dark"] .status-stopped{background:#3a1717;color:#f87171;border-color:#6b2626}
+.job-feedback{font-weight:750;color:#15803d}
+.job-error{color:#b42318}

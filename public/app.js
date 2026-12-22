@@ -232,21 +232,44 @@ async function loadGroups(force = false) {
         groupList.removeAttribute?.('aria-busy');
     }
 }
-function renderJob(job) {
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function renderJob(job, feedback = '') {
+    const startButton = document.getElementById('start-auto');
+    const pauseButton = document.getElementById('pause-auto');
     if (!job) {
-        autoStatus.textContent = 'Belum ada jadwal tersimpan.';
+        autoStatus.innerHTML = '<strong>Belum ada jadwal.</strong> Pilih grup, isi pesan, lalu Simpan.';
         autoHistory.replaceChildren();
+        if (startButton) startButton.disabled = true;
+        if (pauseButton) pauseButton.disabled = true;
         return;
     }
     selectedGroups.clear();
     for (const id of job.groupIds || []) selectedGroups.add(id);
     for (const checkbox of groupList.querySelectorAll('input[type="checkbox"]')) checkbox.checked = selectedGroups.has(checkbox.value);
+    filterGroups();
     autoMessage.value = job.text || '';
     autoInterval.value = String(job.intervalMs);
-    const names = (job.groups || []).map((group) => group.name).join(', ');
-    autoStatus.textContent = 'Status: ' + job.status + ' · Grup: ' + names +
-        ' · Jeda: ' + formatDuration(job.intervalMs) +
-        (job.nextRunAt ? ' · Siklus berikutnya: ' + new Date(job.nextRunAt).toLocaleString('id-ID') : '');
+    const labels = {
+        running: ['BERJALAN', 'status-running'],
+        paused: ['PAUSED — tekan Start untuk jalan', 'status-paused'],
+        stopped: ['BERHENTI', 'status-stopped'],
+    };
+    const [label, cls] = labels[job.status] || [String(job.status || '?').toUpperCase(), ''];
+    const names = (job.groups || []).map((group) => escapeHtml(group.name)).join(', ');
+    const lines = [
+        '<span class="status-badge ' + cls + '">' + label + '</span>',
+        '<div><b>Grup (' + (job.groupIds || []).length + '):</b> ' + names + '</div>',
+        '<div><b>Jeda:</b> ' + formatDuration(job.intervalMs)
+            + (job.nextRunAt ? ' · <b>Berikutnya:</b> ' + new Date(job.nextRunAt).toLocaleString('id-ID') : '')
+            + (job.lastSentAt ? ' · <b>Terakhir kirim:</b> ' + new Date(job.lastSentAt).toLocaleString('id-ID') : '')
+            + '</div>',
+    ];
+    if (feedback) lines.unshift('<div class="job-feedback">' + escapeHtml(feedback) + '</div>');
+    autoStatus.innerHTML = lines.join('');
+    if (startButton) startButton.disabled = job.status === 'running';
+    if (pauseButton) pauseButton.disabled = job.status !== 'running';
     autoHistory.replaceChildren();
     for (const item of [...(job.history || [])].reverse().slice(0, 100)) {
         const line = document.createElement('div');
@@ -265,12 +288,14 @@ function formatDuration(ms) {
 async function loadJob() {
     try { renderJob((await request('/api/auto-send')).job); } catch (error) { autoStatus.textContent = error.message; }
 }
-async function autoAction(url, body = {}) {
-    errorBox.textContent = '';
+async function autoAction(url, body = {}, feedback = '') {
     try {
         const data = await request(url, { method: 'POST', body: JSON.stringify(body) });
-        renderJob(data.job);
-    } catch (error) { errorBox.textContent = error.message; }
+        renderJob(data.job, feedback);
+    } catch (error) {
+        // Errors must show on this page, not in the Pairing page error box.
+        autoStatus.innerHTML = '<div class="job-feedback job-error">Gagal: ' + escapeHtml(error.message) + '</div>';
+    }
 }
 const builtinList = document.getElementById('builtin-list');
 const customList = document.getElementById('custom-list');
@@ -409,11 +434,11 @@ document.getElementById('save-auto').addEventListener('click', async () => {
         groupIds: selectedGroupIds(),
         text: autoMessage.value,
         intervalMs: Number(autoInterval.value),
-    });
+    }, 'Tersimpan.');
 });
-document.getElementById('start-auto').addEventListener('click', () => autoAction('/api/auto-send/start'));
-document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause'));
-document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop'));
+document.getElementById('start-auto').addEventListener('click', () => autoAction('/api/auto-send/start', {}, 'Jadwal jalan. Pesan pertama dikirim sekarang.'));
+document.getElementById('pause-auto').addEventListener('click', () => autoAction('/api/auto-send/pause', {}, 'Jadwal di-pause.'));
+document.getElementById('stop-auto').addEventListener('click', () => autoAction('/api/auto-send/stop', {}, 'Jadwal berhenti.'));
 loadUser();
 loadJob();
 loadCommands();
